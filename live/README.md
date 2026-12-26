@@ -32,7 +32,15 @@ after the market opens until 31 seconds before it ends, while Up trades between 
 **Exit rule.** None. Hold until the market settles. (Stop losses, take profits, selling after 30 seconds and selling when the
 signal fades were all tested and all did worse; see `../research/README.md`.)
 
-## Results so far (to 10:25 UTC, 26 December 2026)
+## Results of the full 24-hour run (last trade 20:11 UTC, 26 December 2026)
+
+- Current rule, trades 15 to 116: 102 trades, +$231. 72% wins at an average price paid of 68c.
+  Average win $19, average loss $39. About $43 at risk per trade.
+- The first 55 of those made +$280; the 47 after them lost $49 (64% wins at 67c).
+- The test against random favourite buying has not been re-run on the full log. The figures below cover the first 55 trades only.
+- Full trade log, all 116 trades: `../research/results/paper-trades.json`.
+
+## Results at the halfway look (to 10:25 UTC, 26 December 2026)
 
 - Current rule, live since 23:21 UTC on 25 December: 55 trades, +$280. 78% wins at an average price paid of 70c.
   Average win $18, average loss $40. About $43 at risk per trade, one position at a time.
@@ -42,7 +50,7 @@ signal fades were all tested and all did worse; see `../research/README.md`.)
 - Trades 1 to 14 in the log used earlier rules (sell after 30 seconds, one fixed bar of 0.5) and lost $102.
 - On recorded history the same rule made about +$437 a day before 14 December 2026 and +$68 a day on 14 to 23 December.
   On 14 December the market changed (spread 1.4c to 1.0c, faster quotes) and most of the earlier edge, which was speed, went.
-- Trade log snapshot: `paper-trades-snapshot-2026-12-26.json`. Charts: `../research/charts/paper_book_significance.png`,
+- Trade log for this halfway look: `paper-trades-snapshot-2026-12-26.json`. Charts: `../research/charts/paper_book_significance.png`,
   `../research/charts/paper_vs_random_favourite.png`.
 
 ## Running the paper simulation

@@ -3,8 +3,9 @@
 A transformer reads Polymarket's live order book and Binance trades and predicts large short-term moves in the Up price.
 A paper strategy trades that signal on live data (no real orders). Everything that was tried on the way is kept as a research archive.
 
-**Status on 26 December 2026: promising, not proven.** The live paper strategy is ahead after about 55 trades, but luck
-alone does as well about 7% of the time, against a pass mark of 1%. Read `live/README.md` before putting money on it.
+**Status on 26 December 2026: promising, not proven.** The 24-hour live paper run made +$231 on 102 trades with the
+current rule, but the last 47 lost $49. After the first 55, luck alone did as well about 7% of the time, against a pass mark
+of 1%; that test has not been re-run on the full log. Read `live/README.md` before putting money on it.
 
 | Folder | What it is | Start here |
 |---|---|---|
