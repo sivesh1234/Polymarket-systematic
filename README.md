@@ -1,11 +1,15 @@
 # LOBformer: a transformer that reads Polymarket's order book
 
-**The question: can a transformer infer any signal from limit order book data?**
+**This project asks two questions:**
 
-We tested it on Polymarket, which runs a new market every five minutes on whether Bitcoin will end higher or lower than it started.
+1. Can a transformer infer any signal from limit order book data?
+2. How good are AI models at quantitative trading research? Claude, an AI model, wrote the code and ran the studies here under the author's direction, on 25 and 26 December 2026.
+   The yardstick is the author's own final-year project at Oxford in 2019, which took six months.
+
+We tested the first on Polymarket, which runs a new market every five minutes on whether Bitcoin will end higher or lower than it started.
 LOBformer is a small transformer inspired by [DeepLOB](https://arxiv.org/abs/1808.03668). It tries to spot when the price of "Up" is about to jump.
 
-> **The answer so far: yes, there is a signal, but we have not shown it makes money.**
+> **The answer to the first, so far: yes, there is a signal, but we have not shown it makes money.**
 >
 > - **Signal:** on 21 unseen days it predicted the direction of 30-second moves better than chance (p = 0.0001). When the price did move by more than 10c, it leaned the right way 59% of the time. That signal was strong up to 13 December and no longer clear afterwards.
 > - **Money:** in 24 hours of paper trading it made +$231 on 102 trades. Random traders did as well 14% to 28% of the time, against a pass mark of 1%.
