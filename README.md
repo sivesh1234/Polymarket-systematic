@@ -1,32 +1,72 @@
-# Polymarket Bitcoin Up/Down, 5-minute markets: model, paper strategy, research
+# LOBformer: a transformer that reads Polymarket's order book
 
-A transformer reads Polymarket's live order book and Binance trades and predicts large short-term moves in the Up price.
-A paper strategy trades that signal on live data (no real orders). Everything that was tried on the way is kept as a research archive.
+Polymarket runs a new market every five minutes on one question: will Bitcoin end higher or lower than it started?
+This project trains LOBformer, a small transformer inspired by [DeepLOB](https://arxiv.org/abs/1808.03668), to spot when the price of "Up" is about to jump,
+then paper trades that signal on live prices.
 
-**Status on 26 December 2026: promising, not proven.** The 24-hour live paper run made +$231 on 102 trades with the
-current rule, but the last 47 lost $49. After the first 55, luck alone did as well about 7% of the time, against a pass mark
-of 1%; that test has not been re-run on the full log. Read `live/README.md` before putting money on it.
+> **Result: +$231 on 102 paper trades in 24 hours, but not proven.** Random traders did as well 14% to 28% of the time, against a
+> pass mark of 1%. No real orders were ever sent. This is research, not financial advice.
 
-| Folder | What it is | Start here |
-|---|---|---|
-| `live/` | The live paper simulation, its web pages and the **strategy with deployment instructions** | `live/README.md` |
-| `research/` | Every study, result file and chart, including the ideas that failed | `research/README.md` |
-| `pmlob/` | The shared Python package used by both (data, model, training, tests of significance, live inputs) | module list below |
-| `tests/` | Unit tests on made-up data: `python -m pytest tests -q` from this folder | |
+## How the model works
 
-## The shared package `pmlob/`
+<img src="docs/model.png" alt="Four steps: 100 order book snapshots, one token each plus a context token, six transformer layers, then the chance of a fall, flat or rise" width="600">
 
-Used by the live strategy: `config.py` (every setting), `book.py` and `prep.py` (10-level book every 100 ms), `data.py`
-(inputs and labels), `flow.py` (Binance and Polymarket trade inputs), `model.py` (the networks), `live.py` (the same inputs
-built event by event from live feeds, and simulated fills), `evaluate.py` (fills and fees).
+*The heat strip and attention weights are drawn for illustration.*
 
-Research only: `train.py`, `tune.py`, `pmdata.py` (history download), `exits.py` (exit, entry and threshold rules),
-`resting.py` (resting order simulation), `lean.py` (the "is the price wrong" model, which failed).
+- **Input.** The 10 best buy and sell prices and their sizes, plus trades on Binance and Polymarket. The context token holds seven numbers about right now, such as the time left and how far Bitcoin is from its opening price.
+- **Output.** The chance that "Up" moves by more than 10c in the next 30 seconds, each way.
+- **Size.** 1.2 million parameters, 6 layers, 8 attention heads. Trained on 97 days of markets (14 August to 18 November 2026).
 
-## Set-up
+### What changed from DeepLOB
 
-- Python 3.12, `pip install modal torch numpy polars numba pytest` (behind a proxy: `modal[api-proxy-support]`). `modal token new` to sign in.
-- Modal objects, all in one workspace: Volume `polymarket-lob` (prepared days in `hist/`, trained runs in `runs/`),
-  Dicts `pmlob-paper` (paper trader state and trade log), `pmlob-metrics` and `pmlob-tune` (training charts),
-  Secret `pmdata` with entry `PMDATA_API_KEY` (only needed to download history; never put the key in a file).
-- Run `live/` commands from `live/` and `research/` commands from `research/`. Both find `pmlob/` one folder up.
+<img src="docs/deeplob_vs_transformer.png" alt="DeepLOB uses convolutions, an inception block and an LSTM. LOBformer uses a linear embedding, positions and six transformer layers" width="600">
+
+DeepLOB reads the book with convolutions and an LSTM. In LOBformer, attention replaces both, so any moment can be compared with any other directly.
+On 21 unseen days it had a slightly lower 30-second loss than our DeepLOB-style version with the book and context but no trade data (0.881 against 0.886).
+
+## From signal to trade
+
+1. Every half second, take the signal: chance of a rise minus chance of a fall.
+2. If it is strong enough, buy "Up" (positive) or "Down" (negative). The bar is 0.3 for a side under 70c, 0.5 from 70c to 85c and 0.7 above that.
+3. Stake about $40, once per market, and hold until the market settles at $1 or $0.
+
+Fills are simulated 0.3 seconds after the signal, at the prices then on offer, with Polymarket's fee. Exact rules: [`live/README.md`](live/README.md).
+
+## Results in live paper trading
+
+25 to 26 December 2026, live prices, simulated orders:
+
+| Trades | Won | Profit after fees | Return on money staked |
+|---|---|---|---|
+| 102 | 72% | +$231 | +5.3% |
+
+<img src="research/charts/paper_running_profit.png" alt="Running profit of the model over 102 trades, inside the band that covers nine in ten random traders" width="600">
+
+**Is that skill or luck?** We compared it with 50,000 random traders. Each buys whichever side the market already favours, at random
+moments in the same real markets, with the same stake and fees. The first chart has them buy in the final minute, the second in the final two minutes,
+which is when most of the model's trades happen. The grey band above uses the final two minutes too.
+
+<img src="research/charts/paper_vs_random_favourite_full_run.png" alt="The model's +$231 against the spread of random traders: they do as well 14% of the time in the final minute and 28% in the final two minutes" width="600">
+
+The model beat the average random trader, but well within the range of luck. Its first 55 trades made $280 and the last 47 lost $49.
+
+**On past data the picture is also mixed.** Over 3 to 23 December, with an earlier trading rule, the model called direction better than chance but made only
++$345 on 3,370 trades, which is not significant (p = 42%). It earned $3,054 up to 13 December and lost $2,709 after, when the market's spread
+narrowed and quotes became faster.
+
+**What the numbers leave out.** One day is a small sample. The 14 trades made under earlier rules that evening lost $102 and are not counted above.
+Simulated fills assume every share on offer is ours, and only real orders can test that.
+
+## Explore the code
+
+| Folder | What it is |
+|---|---|
+| [`live/`](live/README.md) | The paper trader, its web pages and the exact strategy |
+| [`research/`](research/README.md) | Every study, result and chart, including the ideas that failed |
+| `pmlob/` | Shared code: data, model, training, significance tests |
+| [`docs/SETUP.md`](docs/SETUP.md) | Code map and how to run it |
+
+**Data.** Order books come from [PMData](https://pmdata.dev) (its [free sample](https://huggingface.co/datasets/mileswangs/polymarket-btc-updown-5m-orderbook-tick-data) is CC BY 4.0)
+and Bitcoin trades from Binance. The paid archive is not included here, only charts and statistics made from it.
+
+**Reference.** Zhang, Zohren and Roberts, *DeepLOB: Deep Convolutional Neural Networks for Limit Order Books*, [arXiv:1808.03668](https://arxiv.org/abs/1808.03668).

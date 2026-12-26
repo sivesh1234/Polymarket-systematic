@@ -37,14 +37,16 @@ signal fades were all tested and all did worse; see `../research/README.md`.)
 - Current rule, trades 15 to 116: 102 trades, +$231. 72% wins at an average price paid of 68c.
   Average win $19, average loss $39. About $43 at risk per trade.
 - The first 55 of those made +$280; the 47 after them lost $49 (64% wins at 67c).
-- The test against random favourite buying has not been re-run on the full log. The figures below cover the first 55 trades only.
+- Against random favourite buying in the same real markets: random averages -$19 in the final minute and does as well as the model
+  14% of the time; in the final two minutes, when most of the model's trades happen, it averages +$87 and does as well 28% of the time.
+  The pass mark is 1%, so the result is **not** significant. Profit above zero on its own: p = 20%. Script: `../research/paper_null.py`.
 - Full trade log, all 116 trades: `../research/results/paper-trades.json`.
 
 ## Results at the halfway look (to 10:25 UTC, 26 December 2026)
 
 - Current rule, live since 23:21 UTC on 25 December: 55 trades, +$280. 78% wins at an average price paid of 70c.
   Average win $18, average loss $40. About $43 at risk per trade, one position at a time.
-- Against buying the market's favourite at random moments in the same real markets (the null Sivesh chose): random averages +$64
+- Against buying the market's favourite at random moments in the same real markets (the chosen null): random averages +$64
   and matches the model 7% of the time. With random limited to prices like the model's (under 85c) it is 18%.
 - So it does **not** yet pass the project's 1% bar. About 130 trades at the same edge would.
 - Trades 1 to 14 in the log used earlier rules (sell after 30 seconds, one fixed bar of 0.5) and lost $102.
