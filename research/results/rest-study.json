@@ -1,0 +1,374 @@
+{
+ "19 Nov-13 Dec|against/0.3": {
+  "orders": 5726,
+  "fills": 2598,
+  "fill_rate": 0.454,
+  "fills_per_day": 103.9,
+  "net_per_day": -214.6,
+  "per_fill": -2.07,
+  "win": 0.341,
+  "avg_win": 53.56,
+  "avg_loss": -30.85,
+  "avg_price": 36.5,
+  "against_market": 1.0,
+  "coin_flip_per_day": -715.9,
+  "p_vs_coin_flip": 9.999000099990002e-05,
+  "favourite_per_day": -1215.3,
+  "p_vs_favourite": 9.999000099990002e-05,
+  "p_profit_above_zero": 0.9942005799420058,
+  "low_high_per_day": [
+   -382.3,
+   -44.1
+  ],
+  "days_up": 8,
+  "days": 25,
+  "worst_day": -1250.2,
+  "taker": {
+   "trades_per_day": 169.8,
+   "net_per_day": 879.1,
+   "per_trade": 5.18,
+   "win": 0.443
+  }
+ },
+ "19 Nov-13 Dec|with/0.3": {
+  "orders": 9553,
+  "fills": 4633,
+  "fill_rate": 0.485,
+  "fills_per_day": 185.3,
+  "net_per_day": -401.1,
+  "per_fill": -2.16,
+  "win": 0.64,
+  "avg_win": 19.1,
+  "avg_loss": -40.0,
+  "avg_price": 67.7,
+  "against_market": 0.005,
+  "coin_flip_per_day": -984.2,
+  "p_vs_coin_flip": 9.999000099990002e-05,
+  "favourite_per_day": -424.1,
+  "p_vs_favourite": 0.09159084091590841,
+  "p_profit_above_zero": 1.0,
+  "low_high_per_day": [
+   -557.4,
+   -246.3
+  ],
+  "days_up": 3,
+  "days": 25,
+  "worst_day": -1159.1,
+  "taker": {
+   "trades_per_day": 248.2,
+   "net_per_day": 384.4,
+   "per_trade": 1.55,
+   "win": 0.697
+  }
+ },
+ "19 Nov-13 Dec|against/0.4": {
+  "orders": 2360,
+  "fills": 859,
+  "fill_rate": 0.364,
+  "fills_per_day": 34.4,
+  "net_per_day": -82.1,
+  "per_fill": -2.39,
+  "win": 0.368,
+  "avg_win": 50.4,
+  "avg_loss": -33.11,
+  "avg_price": 39.7,
+  "against_market": 1.0,
+  "coin_flip_per_day": -409.8,
+  "p_vs_coin_flip": 9.999000099990002e-05,
+  "favourite_per_day": -736.6,
+  "p_vs_favourite": 9.999000099990002e-05,
+  "p_profit_above_zero": 0.9536046395360464,
+  "low_high_per_day": [
+   -178.8,
+   12.6
+  ],
+  "days_up": 9,
+  "days": 25,
+  "worst_day": -593.6,
+  "taker": {
+   "trades_per_day": 79.3,
+   "net_per_day": 719.3,
+   "per_trade": 9.07,
+   "win": 0.514
+  }
+ },
+ "19 Nov-13 Dec|with/0.4": {
+  "orders": 6529,
+  "fills": 3116,
+  "fill_rate": 0.477,
+  "fills_per_day": 124.6,
+  "net_per_day": -216.8,
+  "per_fill": -1.74,
+  "win": 0.691,
+  "avg_win": 15.4,
+  "avg_loss": -40.0,
+  "avg_price": 72.2,
+  "against_market": 0.003,
+  "coin_flip_per_day": -871.4,
+  "p_vs_coin_flip": 9.999000099990002e-05,
+  "favourite_per_day": -225.6,
+  "p_vs_favourite": 0.24377562243775622,
+  "p_profit_above_zero": 0.9998000199980002,
+  "low_high_per_day": [
+   -331.8,
+   -101.8
+  ],
+  "days_up": 7,
+  "days": 25,
+  "worst_day": -779.1,
+  "taker": {
+   "trades_per_day": 194.5,
+   "net_per_day": 519.9,
+   "per_trade": 2.67,
+   "win": 0.766
+  }
+ },
+ "19 Nov-13 Dec|against/0.5": {
+  "orders": 759,
+  "fills": 219,
+  "fill_rate": 0.289,
+  "fills_per_day": 8.8,
+  "net_per_day": -49.8,
+  "per_fill": -5.68,
+  "win": 0.37,
+  "avg_win": 45.16,
+  "avg_loss": -35.52,
+  "avg_price": 43.3,
+  "against_market": 1.0,
+  "coin_flip_per_day": -156.9,
+  "p_vs_coin_flip": 9.999000099990002e-05,
+  "favourite_per_day": -264.4,
+  "p_vs_favourite": 9.999000099990002e-05,
+  "p_profit_above_zero": 0.9797020297970203,
+  "low_high_per_day": [
+   -97.8,
+   -1.7
+  ],
+  "days_up": 9,
+  "days": 25,
+  "worst_day": -464.0,
+  "taker": {
+   "trades_per_day": 27.9,
+   "net_per_day": 287.1,
+   "per_trade": 10.3,
+   "win": 0.547
+  }
+ },
+ "19 Nov-13 Dec|with/0.5": {
+  "orders": 4034,
+  "fills": 1925,
+  "fill_rate": 0.477,
+  "fills_per_day": 77.0,
+  "net_per_day": -175.7,
+  "per_fill": -2.28,
+  "win": 0.729,
+  "avg_win": 11.71,
+  "avg_loss": -40.0,
+  "avg_price": 77.4,
+  "against_market": 0.003,
+  "coin_flip_per_day": -582.7,
+  "p_vs_coin_flip": 9.999000099990002e-05,
+  "favourite_per_day": -174.7,
+  "p_vs_favourite": 0.5397460253974603,
+  "p_profit_above_zero": 1.0,
+  "low_high_per_day": [
+   -258.4,
+   -95.8
+  ],
+  "days_up": 6,
+  "days": 25,
+  "worst_day": -671.6,
+  "taker": {
+   "trades_per_day": 139.1,
+   "net_per_day": 321.6,
+   "per_trade": 2.31,
+   "win": 0.823
+  }
+ },
+ "14-23 Dec|against/0.3": {
+  "orders": 276,
+  "fills": 170,
+  "fill_rate": 0.616,
+  "fills_per_day": 17.0,
+  "net_per_day": -77.7,
+  "per_fill": -4.57,
+  "win": 0.382,
+  "avg_win": 43.74,
+  "avg_loss": -34.48,
+  "avg_price": 44.2,
+  "against_market": 1.0,
+  "coin_flip_per_day": -83.5,
+  "p_vs_coin_flip": 0.4520547945205479,
+  "favourite_per_day": -89.3,
+  "p_vs_favourite": 0.46085391460853914,
+  "p_profit_above_zero": 0.9311068893110689,
+  "low_high_per_day": [
+   -180.9,
+   24.6
+  ],
+  "days_up": 2,
+  "days": 10,
+  "worst_day": -280.9,
+  "taker": {
+   "trades_per_day": 25.0,
+   "net_per_day": 38.6,
+   "per_trade": 1.54,
+   "win": 0.468
+  }
+ },
+ "14-23 Dec|with/0.3": {
+  "orders": 1899,
+  "fills": 1403,
+  "fill_rate": 0.739,
+  "fills_per_day": 140.3,
+  "net_per_day": -223.8,
+  "per_fill": -1.6,
+  "win": 0.739,
+  "avg_win": 11.96,
+  "avg_loss": -40.0,
+  "avg_price": 76.9,
+  "against_market": 0.0,
+  "coin_flip_per_day": -336.4,
+  "p_vs_coin_flip": 0.1703829617038296,
+  "favourite_per_day": -223.8,
+  "p_vs_favourite": 1.0,
+  "p_profit_above_zero": 0.9952004799520048,
+  "low_high_per_day": [
+   -395.4,
+   -54.9
+  ],
+  "days_up": 3,
+  "days": 10,
+  "worst_day": -543.7,
+  "taker": {
+   "trades_per_day": 168.1,
+   "net_per_day": -29.8,
+   "per_trade": -0.18,
+   "win": 0.778
+  }
+ },
+ "14-23 Dec|against/0.4": {
+  "orders": 77,
+  "fills": 36,
+  "fill_rate": 0.468,
+  "fills_per_day": 3.6,
+  "net_per_day": -21.5,
+  "per_fill": -5.96,
+  "win": 0.389,
+  "avg_win": 41.52,
+  "avg_loss": -36.18,
+  "avg_price": 45.8,
+  "against_market": 1.0,
+  "coin_flip_per_day": -27.3,
+  "p_vs_coin_flip": 0.4042595740425957,
+  "favourite_per_day": -32.6,
+  "p_vs_favourite": 0.40835916408359163,
+  "p_profit_above_zero": 0.818018198180182,
+  "low_high_per_day": [
+   -68.4,
+   27.1
+  ],
+  "days_up": 3,
+  "days": 10,
+  "worst_day": -129.4,
+  "taker": {
+   "trades_per_day": 6.1,
+   "net_per_day": 20.6,
+   "per_trade": 3.37,
+   "win": 0.525
+  }
+ },
+ "14-23 Dec|with/0.4": {
+  "orders": 1408,
+  "fills": 1015,
+  "fill_rate": 0.721,
+  "fills_per_day": 101.5,
+  "net_per_day": -215.2,
+  "per_fill": -2.12,
+  "win": 0.761,
+  "avg_win": 9.79,
+  "avg_loss": -39.96,
+  "avg_price": 80.4,
+  "against_market": 0.0,
+  "coin_flip_per_day": -336.9,
+  "p_vs_coin_flip": 0.09779022097790221,
+  "favourite_per_day": -215.2,
+  "p_vs_favourite": 1.0,
+  "p_profit_above_zero": 0.9994000599940006,
+  "low_high_per_day": [
+   -358.0,
+   -83.9
+  ],
+  "days_up": 2,
+  "days": 10,
+  "worst_day": -556.5,
+  "taker": {
+   "trades_per_day": 132.5,
+   "net_per_day": -20.0,
+   "per_trade": -0.15,
+   "win": 0.816
+  }
+ },
+ "14-23 Dec|against/0.5": {
+  "orders": 29,
+  "fills": 8,
+  "fill_rate": 0.276,
+  "fills_per_day": 0.8,
+  "net_per_day": -6.6,
+  "per_fill": -8.22,
+  "win": 0.375,
+  "avg_win": 33.41,
+  "avg_loss": -33.2,
+  "avg_price": 44.1,
+  "against_market": 1.0,
+  "coin_flip_per_day": -15.5,
+  "p_vs_coin_flip": 0.20687931206879312,
+  "favourite_per_day": -24.5,
+  "p_vs_favourite": 0.17938206179382063,
+  "p_profit_above_zero": 0.7531246875312468,
+  "low_high_per_day": [
+   -24.9,
+   12.3
+  ],
+  "days_up": 1,
+  "days": 10,
+  "worst_day": -56.4,
+  "taker": {
+   "trades_per_day": 2.1,
+   "net_per_day": 21.9,
+   "per_trade": 10.41,
+   "win": 0.571
+  }
+ },
+ "14-23 Dec|with/0.5": {
+  "orders": 1041,
+  "fills": 745,
+  "fill_rate": 0.716,
+  "fills_per_day": 74.5,
+  "net_per_day": -122.1,
+  "per_fill": -1.64,
+  "win": 0.795,
+  "avg_win": 8.22,
+  "avg_loss": -39.8,
+  "avg_price": 83.1,
+  "against_market": 0.0,
+  "coin_flip_per_day": -237.5,
+  "p_vs_coin_flip": 0.064993500649935,
+  "favourite_per_day": -122.1,
+  "p_vs_favourite": 1.0,
+  "p_profit_above_zero": 0.9902009799020098,
+  "low_high_per_day": [
+   -226.8,
+   -19.1
+  ],
+  "days_up": 3,
+  "days": 10,
+  "worst_day": -416.2,
+  "taker": {
+   "trades_per_day": 101.3,
+   "net_per_day": 29.8,
+   "per_trade": 0.29,
+   "win": 0.85
+  }
+ }
+}

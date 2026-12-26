@@ -1,0 +1,81 @@
+# Research archive
+
+Everything tried on the way to the live strategy, in the order it happened, with the result files (`results/`) and charts (`charts/`).
+Run commands from this folder, for example `modal run modal_app.py::favourite`. Phone screenshots of the web pages are in `screenshots/`.
+The first sections below are the original notes; the index of later studies follows them.
+
+## The pilot (free sample, 8 to 21 August 2026)
+
+A DeepLOB-style network (Zhang, Zohren & Roberts, 2018, arXiv 1808.03668) that predicts whether the Up price in
+Polymarket's Bitcoin 5-minute markets rises, falls or stays put by a large amount (5c, 10c, 15c) over the next 10, 30 and 60 seconds.
+
+Data: [PMData's free sample](https://huggingface.co/datasets/mileswangs/polymarket-btc-updown-5m-orderbook-tick-data)
+(CC BY 4.0), 8 to 21 August 2026, 4,032 markets.
+
+- `pmlob/config.py`: every hyperparameter. Fixed before training.
+- `pmlob/book.py`, `prep.py`: rebuild the 10-level book every 100 ms, using only what had been received by then.
+- `pmlob/data.py`, `model.py`, `train.py`: inputs and labels, the networks and the linear baseline, the training loop.
+- `pmlob/evaluate.py`: trading simulation with fees, and the tests against random null hypotheses.
+- `modal_app.py`: runs it on Modal. `modal run modal_app.py::prep.prepare`, then `modal run --detach modal_app.py::app.train`.
+- `tests/`: `python -m pytest tests`, on made-up data only.
+
+Behind a proxy, install `modal[api-proxy-support]`.
+
+Settlement: markets before 14 August settled on a 30-second average Bitcoin price and later ones on a 60-second
+average (Polymarket changelog). `prep.py` handles both.
+
+## Result (25 December 2026)
+
+The main model failed all three pre-set tests on 19 to 21 August: direction at 30 s p = 0.21, profit against random
+traders p = 0.086, profit above zero p = 0.98 (554 trades, -$1,227 after fees). Direction at 10 s passed (p = 0.0001),
+but the average edge (about 0.5c, 1.8c for the strongest 1% of signals) is below the ~3.9c round-trip cost. The test
+days are now used up. Numbers: `results/results.json`, `results/describe.json`.
+
+Later the same day: a 1.2M-parameter transformer (`transformer`) also failed all three tests (30 s direction p = 0.13,
+-$1,660 over 420 trades), and adding Binance tick trades and Polymarket trades as inputs (`flow`, `pmlob/flow.py`) left
+the best 30 s validation loss unchanged (0.840 to 0.841 for all three models). Logs: `results/training_log_*.txt`.
+
+## History study (PMData, 14 Aug to 23 Dec 2026), run 2026-12-25
+
+Train 14 Aug to 18 Nov (97 days), validate 19 Nov to 2 Dec, test 3 to 23 Dec. Settings: `pmlob.config.history()`.
+
+- Three-run transformer with Binance and trade inputs ("flow"), `results/results-hist.json`: 30 s direction p = 0.0001 (pass),
+  against random traders p = 0.0001 (pass, +$345 against -$14,914), profit above zero p = 0.42 (fail; 3,370 trades,
+  0.10c a share after fees, 1.68c before). DeepLOB comparison: 276 trades, -$324, fails the two trading tests.
+- Early look at one run (seed 2) on the same test days, asked for before the third run finished
+  (`results/early-test.json`): same two passes, +$1,677, profit above zero p = 0.18. The test days were therefore opened twice.
+- Both make money on 3 to 13 Dec and lose it on 14 to 23 Dec. `results/diagnose-early-test.json` and
+  `charts/regime_change_14_dec.png`: on 14 Dec the spread fell from 1.4c to 1.0c, quote updates doubled, and the model's
+  edge over a coin flip fell from about 7c to about 0.5c a share. No leak was found; feed timing is steady across the change.
+- `../live/modal_dash.py` + `../live/dashboard.html`: live training dashboard. `fit(checkpoint=...)` saves after every pass.
+
+## Live paper trading (from 2026-12-25)
+
+`../live/modal_paper.py` (deployed app `polymarket-lob-paper`) runs the three trained transformers on live Polymarket books; no orders are sent.
+`pmlob/live.py` builds the inputs event by event. Control it with `../live/paper_ctl.py`: `start [hours]`, `stop`, `status`, `reset`.
+Trade log page: `/paper` on the dashboard app (see `../live/README.md` for the current rule).
+
+- Chainlink's live price now needs Polymarket trading credentials, so Binance stands in for it. On 10 and 20 Dec recordings the
+  signals correlate 0.997 and 0.999 with the real thing, with nearly the same trades.
+- Polymarket's live fee rate for these markets is 0.05; the backtests above used 0.07.
+
+## Later studies (25 and 26 December 2026), newest findings last
+
+Test days 3 to 23 December were looked at many times, so everything below is exploratory. 24 December is prepared and has never been opened.
+
+| Question | Answer | Files |
+|---|---|---|
+| Do other training settings lower validation loss? | No. 13 settings within noise; learning rate 0.001 gives 0.8852 against 0.8863 | `pmlob/tune.py`, web page `/` |
+| Do a fair-price input, Binance futures trades or Ethereum markets help? | No gain from any | `modal_app.py::inputs`, `::more` |
+| Would a lower threshold earn more? | Not since 14 Dec with a 30 s exit | `results/threshold-study.json` |
+| Better exits: stops, take profits, shorter or longer holds? | Hold to settlement is best in every period; stops, take profits and fade exits all lose | `results/exit-study.json`, `charts/signal_price_path.png`, `charts/signal_rule_changes.png` |
+| Small wins, big losses: can entries fix it? | A bar that rises with the price paid plus a $40 cap keeps the trade count and halves the worst day. **This is the live rule** | `results/entry-study.json`, `results/banded-study.json`, `charts/entry_rules_win_loss.png` |
+| Is the edge speed? | Before 14 Dec yes: +$551 a day at 0.1 s delay, a loss at 1 s. Since then no edge at any delay with the old rule | `results/delay-test.json`, `charts/delay_test.png` |
+| Does the model beat simply buying the favourite? | It buys the favourite on 92% of trades; it beats the favourite benchmark before 14 Dec, weakly after | `results/favourite-benchmark.json` |
+| Where is the profit? | In trades against the market (side under 50c): +$804 a day before 14 Dec, suggestive only since | `results/disagree-study.json`, `charts/against_vs_with_market.png` |
+| Which inputs drive those signals? | Binance before 14 Dec, order book depth since | `results/ablation.json` |
+| Can a model find where the price itself is wrong? | No. It scores level with the market price (0.5487 against 0.5494) | `pmlob/lean.py`, `results/lean-validation.json`, `charts/lean_resting_orders.png` |
+| Do resting orders work instead of paying the price? | No, in every case. They fill when the signal is wrong and miss when it is right | `pmlob/resting.py`, `results/rest-study.json`, `charts/resting_vs_taking.png` |
+| Is the live paper book significant? | Not yet: about 7% against a random favourite buyer on real data | `charts/paper_book_significance.png`, `charts/paper_vs_random_favourite.png` |
+
+Charts explaining the model and data: `charts/labels.png`, `charts/model_inputs.png`, `charts/data_split.png`, `charts/regime_change_14_dec.png`.

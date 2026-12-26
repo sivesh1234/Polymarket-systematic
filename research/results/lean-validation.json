@@ -1,0 +1,468 @@
+{
+ "days": [
+  "2026-12-19",
+  "2026-12-20",
+  "2026-12-21",
+  "2026-12-22",
+  "2026-12-23"
+ ],
+ "checks": [
+  {
+   "passes": 0.4999280679038987,
+   "model": 0.5498615503311157,
+   "market": 0.5493703484535217,
+   "seconds": 187.05475902557373
+  },
+  {
+   "passes": 1.0,
+   "model": 0.5489799976348877,
+   "market": 0.5493703484535217,
+   "seconds": 230.20407629013062
+  },
+  {
+   "passes": 1.5,
+   "model": 0.5494074821472168,
+   "market": 0.5493703484535217,
+   "seconds": 462.6279971599579
+  },
+  {
+   "passes": 2.0,
+   "model": 0.5487125515937805,
+   "market": 0.5493703484535217,
+   "seconds": 694.7368259429932
+  },
+  {
+   "passes": 2.5,
+   "model": 0.5497056841850281,
+   "market": 0.5493703484535217,
+   "seconds": 927.7617511749268
+  },
+  {
+   "passes": 3.0,
+   "model": 0.549113392829895,
+   "market": 0.5493703484535217,
+   "seconds": 1159.1286680698395
+  },
+  {
+   "passes": 3.5,
+   "model": 0.5505179166793823,
+   "market": 0.5493703484535217,
+   "seconds": 240.01409935951233
+  }
+ ],
+ "loss": {
+  "2026-12-19": [
+   0.5442010006260499,
+   0.5455759368486203,
+   0.01313613262027502,
+   0.012137679540233995
+  ],
+  "2026-12-20": [
+   0.5570845016253511,
+   0.5571863715908322,
+   0.012243538163602352,
+   0.009865614334470989
+  ],
+  "2026-12-21": [
+   0.5615820738402508,
+   0.5602827062016975,
+   0.012629874981939793,
+   0.011135916653377983
+  ],
+  "2026-12-22": [
+   0.5617253136840141,
+   0.5624141128687435,
+   0.012496920302510262,
+   0.009489170859768104
+  ],
+  "2026-12-23": [
+   0.5187111594013218,
+   0.521368500401553,
+   0.012445501983165741,
+   0.009032573378345355
+  ]
+ },
+ "finished": true,
+ "rules": {
+  "0.02/harsh": {
+   "orders": 1937,
+   "fills": 1433,
+   "fill_rate": 0.74,
+   "fills_per_day": 286.6,
+   "net_per_day": -417.9,
+   "per_fill": -1.46,
+   "win": 0.535,
+   "avg_win": 30.1,
+   "avg_loss": -37.8,
+   "avg_price": 55.5,
+   "against_market": 0.348,
+   "coin_flip_per_day": -591.7,
+   "p_vs_coin_flip": 0.2652734726527347,
+   "favourite_per_day": -620.4,
+   "p_vs_favourite": 0.2665733426657334,
+   "p_profit_above_zero": 0.9405059494050595,
+   "low_high_per_day": [
+    -954.5,
+    115.3
+   ],
+   "by_day": [
+    -922.8,
+    -100.7,
+    -68.8,
+    -6.5,
+    -990.9
+   ]
+  },
+  "0.02/cleared": {
+   "orders": 1937,
+   "fills": 1433,
+   "fill_rate": 0.74,
+   "fills_per_day": 286.6,
+   "net_per_day": -417.9,
+   "per_fill": -1.46,
+   "win": 0.535,
+   "avg_win": 30.1,
+   "avg_loss": -37.8,
+   "avg_price": 55.5,
+   "against_market": 0.348,
+   "coin_flip_per_day": -591.7,
+   "p_vs_coin_flip": 0.2652734726527347,
+   "favourite_per_day": -620.4,
+   "p_vs_favourite": 0.2665733426657334,
+   "p_profit_above_zero": 0.9405059494050595,
+   "low_high_per_day": [
+    -954.5,
+    115.3
+   ],
+   "by_day": [
+    -922.8,
+    -100.7,
+    -68.8,
+    -6.5,
+    -990.9
+   ]
+  },
+  "0.04/harsh": {
+   "orders": 1632,
+   "fills": 1249,
+   "fill_rate": 0.765,
+   "fills_per_day": 249.8,
+   "net_per_day": -202.3,
+   "per_fill": -0.81,
+   "win": 0.524,
+   "avg_win": 31.34,
+   "avg_loss": -36.26,
+   "avg_price": 53.4,
+   "against_market": 0.462,
+   "coin_flip_per_day": -524.3,
+   "p_vs_coin_flip": 0.10068993100689931,
+   "favourite_per_day": -451.7,
+   "p_vs_favourite": 0.23757624237576241,
+   "p_profit_above_zero": 0.7831216878312168,
+   "low_high_per_day": [
+    -712.7,
+    306.3
+   ],
+   "by_day": [
+    -638.4,
+    -641.2,
+    139.4,
+    -96.8,
+    225.3
+   ]
+  },
+  "0.04/cleared": {
+   "orders": 1632,
+   "fills": 1249,
+   "fill_rate": 0.765,
+   "fills_per_day": 249.8,
+   "net_per_day": -202.3,
+   "per_fill": -0.81,
+   "win": 0.524,
+   "avg_win": 31.34,
+   "avg_loss": -36.26,
+   "avg_price": 53.4,
+   "against_market": 0.462,
+   "coin_flip_per_day": -524.3,
+   "p_vs_coin_flip": 0.10068993100689931,
+   "favourite_per_day": -451.7,
+   "p_vs_favourite": 0.23757624237576241,
+   "p_profit_above_zero": 0.7831216878312168,
+   "low_high_per_day": [
+    -712.7,
+    306.3
+   ],
+   "by_day": [
+    -638.4,
+    -641.2,
+    139.4,
+    -96.8,
+    225.3
+   ]
+  },
+  "0.06/harsh": {
+   "orders": 872,
+   "fills": 719,
+   "fill_rate": 0.825,
+   "fills_per_day": 143.8,
+   "net_per_day": -546.5,
+   "per_fill": -3.8,
+   "win": 0.473,
+   "avg_win": 31.32,
+   "avg_loss": -35.31,
+   "avg_price": 51.5,
+   "against_market": 0.577,
+   "coin_flip_per_day": -339.0,
+   "p_vs_coin_flip": 0.8681131886811319,
+   "favourite_per_day": -124.9,
+   "p_vs_favourite": 0.9279072092790721,
+   "p_profit_above_zero": 0.997000299970003,
+   "low_high_per_day": [
+    -918.9,
+    -155.1
+   ],
+   "by_day": [
+    -1114.4,
+    -550.8,
+    -133.7,
+    -758.8,
+    -174.7
+   ]
+  },
+  "0.06/cleared": {
+   "orders": 872,
+   "fills": 719,
+   "fill_rate": 0.825,
+   "fills_per_day": 143.8,
+   "net_per_day": -546.5,
+   "per_fill": -3.8,
+   "win": 0.473,
+   "avg_win": 31.32,
+   "avg_loss": -35.31,
+   "avg_price": 51.5,
+   "against_market": 0.577,
+   "coin_flip_per_day": -339.0,
+   "p_vs_coin_flip": 0.8681131886811319,
+   "favourite_per_day": -124.9,
+   "p_vs_favourite": 0.9279072092790721,
+   "p_profit_above_zero": 0.997000299970003,
+   "low_high_per_day": [
+    -918.9,
+    -155.1
+   ],
+   "by_day": [
+    -1114.4,
+    -550.8,
+    -133.7,
+    -758.8,
+    -174.7
+   ]
+  },
+  "0.08/harsh": {
+   "orders": 448,
+   "fills": 367,
+   "fill_rate": 0.819,
+   "fills_per_day": 73.4,
+   "net_per_day": -149.6,
+   "per_fill": -2.04,
+   "win": 0.496,
+   "avg_win": 31.83,
+   "avg_loss": -35.36,
+   "avg_price": 51.2,
+   "against_market": 0.649,
+   "coin_flip_per_day": -242.1,
+   "p_vs_coin_flip": 0.2450754924507549,
+   "favourite_per_day": -51.9,
+   "p_vs_favourite": 0.6736326367363263,
+   "p_profit_above_zero": 0.8533146685331466,
+   "low_high_per_day": [
+    -422.1,
+    129.9
+   ],
+   "by_day": [
+    -483.1,
+    -272.1,
+    173.4,
+    120.9,
+    -287.0
+   ]
+  },
+  "0.08/cleared": {
+   "orders": 448,
+   "fills": 367,
+   "fill_rate": 0.819,
+   "fills_per_day": 73.4,
+   "net_per_day": -149.6,
+   "per_fill": -2.04,
+   "win": 0.496,
+   "avg_win": 31.83,
+   "avg_loss": -35.36,
+   "avg_price": 51.2,
+   "against_market": 0.649,
+   "coin_flip_per_day": -242.1,
+   "p_vs_coin_flip": 0.2450754924507549,
+   "favourite_per_day": -51.9,
+   "p_vs_favourite": 0.6736326367363263,
+   "p_profit_above_zero": 0.8533146685331466,
+   "low_high_per_day": [
+    -422.1,
+    129.9
+   ],
+   "by_day": [
+    -483.1,
+    -272.1,
+    173.4,
+    120.9,
+    -287.0
+   ]
+  },
+  "0.1/harsh": {
+   "orders": 250,
+   "fills": 202,
+   "fill_rate": 0.808,
+   "fills_per_day": 40.4,
+   "net_per_day": 65.4,
+   "per_fill": 1.62,
+   "win": 0.53,
+   "avg_win": 35.41,
+   "avg_loss": -36.44,
+   "avg_price": 50.7,
+   "against_market": 0.718,
+   "coin_flip_per_day": -124.2,
+   "p_vs_coin_flip": 0.035396460353964605,
+   "favourite_per_day": -195.8,
+   "p_vs_favourite": 0.0724927507249275,
+   "p_profit_above_zero": 0.2796720327967203,
+   "low_high_per_day": [
+    -150.2,
+    290.2
+   ],
+   "by_day": [
+    9.0,
+    -279.7,
+    521.1,
+    79.9,
+    -3.2
+   ]
+  },
+  "0.1/cleared": {
+   "orders": 250,
+   "fills": 202,
+   "fill_rate": 0.808,
+   "fills_per_day": 40.4,
+   "net_per_day": 65.4,
+   "per_fill": 1.62,
+   "win": 0.53,
+   "avg_win": 35.41,
+   "avg_loss": -36.44,
+   "avg_price": 50.7,
+   "against_market": 0.718,
+   "coin_flip_per_day": -124.2,
+   "p_vs_coin_flip": 0.035396460353964605,
+   "favourite_per_day": -195.8,
+   "p_vs_favourite": 0.0724927507249275,
+   "p_profit_above_zero": 0.2796720327967203,
+   "low_high_per_day": [
+    -150.2,
+    290.2
+   ],
+   "by_day": [
+    9.0,
+    -279.7,
+    521.1,
+    79.9,
+    -3.2
+   ]
+  },
+  "0.15/harsh": {
+   "orders": 68,
+   "fills": 49,
+   "fill_rate": 0.721,
+   "fills_per_day": 9.8,
+   "net_per_day": -30.0,
+   "per_fill": -3.06,
+   "win": 0.449,
+   "avg_win": 37.73,
+   "avg_loss": -36.3,
+   "avg_price": 50.3,
+   "against_market": 0.837,
+   "coin_flip_per_day": -48.9,
+   "p_vs_coin_flip": 0.36246375362463756,
+   "favourite_per_day": -69.9,
+   "p_vs_favourite": 0.34826517348265174,
+   "p_profit_above_zero": 0.7152284771522848,
+   "low_high_per_day": [
+    -135.3,
+    77.7
+   ],
+   "by_day": [
+    81.1,
+    113.5,
+    -85.0,
+    -55.2,
+    -204.5
+   ]
+  },
+  "0.15/cleared": {
+   "orders": 68,
+   "fills": 49,
+   "fill_rate": 0.721,
+   "fills_per_day": 9.8,
+   "net_per_day": -30.0,
+   "per_fill": -3.06,
+   "win": 0.449,
+   "avg_win": 37.73,
+   "avg_loss": -36.3,
+   "avg_price": 50.3,
+   "against_market": 0.837,
+   "coin_flip_per_day": -48.9,
+   "p_vs_coin_flip": 0.36246375362463756,
+   "favourite_per_day": -69.9,
+   "p_vs_favourite": 0.34826517348265174,
+   "p_profit_above_zero": 0.7152284771522848,
+   "low_high_per_day": [
+    -135.3,
+    77.7
+   ],
+   "by_day": [
+    81.1,
+    113.5,
+    -85.0,
+    -55.2,
+    -204.5
+   ]
+  }
+ },
+ "taker": {
+  "0.02": {
+   "trades_per_day": 287.2,
+   "net_per_day": -372.5,
+   "win": 0.558
+  },
+  "0.04": {
+   "trades_per_day": 215.0,
+   "net_per_day": 32.0,
+   "win": 0.551
+  },
+  "0.06": {
+   "trades_per_day": 114.4,
+   "net_per_day": -94.9,
+   "win": 0.544
+  },
+  "0.08": {
+   "trades_per_day": 64.0,
+   "net_per_day": 45.6,
+   "win": 0.566
+  },
+  "0.1": {
+   "trades_per_day": 37.0,
+   "net_per_day": 140.7,
+   "win": 0.595
+  },
+  "0.15": {
+   "trades_per_day": 8.8,
+   "net_per_day": 7.5,
+   "win": 0.523
+  }
+ }
+}

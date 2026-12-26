@@ -1,0 +1,161 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Paper trading</title>
+<style>
+  :root { --text:#191919; --muted:#666666; --line:#e6e6e6; --surface:#ffffff; --page:#f6f6f4; --blue:#257de0; --orange:#f47230; --good:#0a8f6c; --bad:#d13438; }
+  * { box-sizing:border-box; }
+  body { margin:0; background:var(--page); color:var(--text); font:15px/1.5 Inter, -apple-system, "Segoe UI", Roboto, sans-serif; }
+  main { max-width:860px; margin:0 auto; padding:16px 12px 40px; }
+  h1 { font-size:20px; margin:0 0 4px; } h2 { font-size:15px; margin:0 0 6px; }
+  a { color:var(--blue); }
+  .sub { color:var(--muted); font-size:13px; }
+  .top { display:flex; flex-wrap:wrap; gap:6px 16px; align-items:center; margin:8px 0 14px; font-size:13px; color:var(--muted); }
+  .dot { display:inline-block; width:8px; height:8px; border-radius:50%; background:#00b894; margin-right:6px; } .dot.stale { background:#b0b0b0; }
+  .card { background:var(--surface); border:1px solid var(--line); border-radius:10px; padding:12px; margin-bottom:12px; }
+  .tiles { display:grid; grid-template-columns:1fr 1fr; gap:10px; margin-bottom:12px; }
+  @media (min-width:700px) { .tiles { grid-template-columns:repeat(4, 1fr); } }
+  .tile { background:var(--surface); border:1px solid var(--line); border-radius:10px; padding:10px 12px; }
+  .tile .k { font-size:12px; color:var(--muted); } .tile .v { font-size:22px; font-weight:600; font-variant-numeric:tabular-nums; } .tile .s { font-size:12px; color:var(--muted); }
+  .good { color:var(--good); } .bad { color:var(--bad); }
+  .now { display:grid; grid-template-columns:1fr; gap:4px 20px; font-size:14px; } @media (min-width:700px) { .now { grid-template-columns:1fr 1fr; } }
+  .now b { font-variant-numeric:tabular-nums; }
+  .bar { height:8px; border-radius:4px; background:#ececec; overflow:hidden; margin:3px 0 8px; } .bar i { display:block; height:100%; border-radius:4px; }
+  .trade { border-top:1px solid var(--line); padding:10px 0; } .trade:first-child { border-top:0; padding-top:2px; }
+  .trade .h { display:flex; justify-content:space-between; gap:10px; font-size:13px; color:var(--muted); }
+  .trade .h b { color:var(--text); } .trade .p { font-weight:600; font-variant-numeric:tabular-nums; white-space:nowrap; }
+  .trade .t { font-size:14px; margin-top:3px; }
+  svg { display:block; width:100%; } svg text { font:11px Inter, -apple-system, sans-serif; fill:var(--muted); }
+  .pick { display:flex; gap:6px; margin:8px 0; } .pick button { font:inherit; font-size:13px; padding:5px 10px; border:1px solid var(--line); border-radius:8px; background:#fff; color:var(--muted); } .pick .on { border-color:var(--blue); color:var(--blue); }
+  .pick select { font:inherit; font-size:13px; padding:5px 6px; border:1px solid var(--line); border-radius:8px; background:#fff; color:var(--muted); min-width:0; }
+  table { width:100%; border-collapse:collapse; font-size:13px; font-variant-numeric:tabular-nums; } th { color:var(--muted); font-weight:500; text-align:right; padding:4px; }
+  td { text-align:right; padding:5px 4px; border-top:1px solid var(--line); } th:first-child, td:first-child { text-align:left; } tr.livebar td { font-weight:600; background:#f3f7fd; }
+  .empty { color:var(--muted); font-size:13px; padding:18px 0; text-align:center; }
+</style>
+</head>
+<body>
+<main>
+  <h1>Paper trading: the transformer on live Polymarket Bitcoin 5-minute markets</h1>
+  <div class="sub">No real orders are sent. When the model's signal clears its bar, the paper book buys up to 100 shares (at most $40 a position) 0.3 seconds later at the prices actually on offer, and holds them until the market settles: each share pays $1 if its side wins and nothing if it loses. It pays Polymarket's taker fee on the way in. One position per market. The bar depends on the price of the side it would buy: 0.3 under 70c, 0.5 from 70c to 85c and 0.7 above, so that wins and losses are closer in size. <b id="rulenote"></b> <a href="/">Validation loss dashboard</a></div>
+  <div class="top"><span><span class="dot stale" id="dot"></span><span id="live">Connecting</span></span><span id="until"></span></div>
+
+  <div class="tiles">
+    <div class="tile"><div class="k">Profit after fees</div><div class="v" id="pnl">$0.00</div><div class="s" id="pnls"></div></div>
+    <div class="tile"><div class="k">Closed trades</div><div class="v" id="n">0</div><div class="s" id="ns"></div></div>
+    <div class="tile"><div class="k">Before fees</div><div class="v" id="gross">$0.00</div><div class="s">what the trades made on price alone</div></div>
+    <div class="tile"><div class="k">Fees paid</div><div class="v" id="fees">$0.00</div><div class="s" id="feess"></div></div>
+  </div>
+
+  <div class="card"><h2>Right now</h2><div id="now" class="sub">Waiting for the first market.</div></div>
+  <div class="card"><h2>The model's signal over time</h2>
+    <div class="sub">Above zero it leans towards Up rising 10c or more in 30 seconds, below zero towards falling. The dashed bars mark 0.5, the bar for a side priced from 70c to 85c. It is 0.3 for cheaper sides and 0.7 for dearer ones.</div>
+    <div class="pick" id="pick"><button data-m="15">15 min</button><button data-m="60" class="on">1 hour</button><button data-m="360">6 hours</button><button data-m="1440">24 hours</button></div>
+    <div class="pick" id="nav"><button data-n="-1">Earlier</button><button data-n="1">Later</button><button data-n="0" class="on">Live</button><select id="day"><option value="">Recorded days</option></select></div>
+    <b class="sub" id="span"></b><div id="sig"></div><div class="sub" id="pxh"><b>Actual price of Up in the same stretch</b> (each market starts again near 50c and ends at 0c or 100c)</div><div id="px"></div><div class="sub" id="signote"></div></div>
+  <div class="card"><h2>Running profit after fees</h2><div id="curve"></div></div>
+  <div class="card"><h2>Trade log, newest first</h2><div id="log"></div></div>
+  <div class="sub" id="health"></div>
+</main>
+<script>
+const NS = "http://www.w3.org/2000/svg";
+let D = null, at = 0;
+const $ = id => document.getElementById(id);
+const esc = s => String(s).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+const money = v => (v < 0 ? "-$" : "+$") + Math.abs(v).toFixed(2);
+const cls = v => (v > 0 ? "good" : v < 0 ? "bad" : "");
+const ago = s => (s < 90 ? Math.round(s) + " s" : s < 5400 ? Math.round(s / 60) + " min" : (s / 3600).toFixed(1) + " h");
+const el = (tag, attrs, parent, text) => { const e = document.createElementNS(NS, tag); for (const k in attrs) e.setAttribute(k, attrs[k]); if (text !== undefined) e.textContent = text; if (parent) parent.appendChild(e); return e; };
+
+function curve(pts) {
+  const box = $("curve");
+  if (!pts.length) { box.innerHTML = '<div class="empty">No closed trades yet. The model only trades when it is confident, typically a few times an hour.</div>'; return; }
+  const W = box.clientWidth || 340, H = 200, m = { l: 48, r: 12, t: 10, b: 24 };
+  const ys = [0].concat(pts.map(p => p[1])), lo0 = Math.min(...ys), hi0 = Math.max(...ys), pad = (hi0 - lo0) * 0.12 || 1, lo = lo0 - pad, hi = hi0 + pad;
+  const X = i => m.l + (pts.length === 1 ? 0.5 : i / (pts.length - 1)) * (W - m.l - m.r), Y = v => m.t + (1 - (v - lo) / (hi - lo)) * (H - m.t - m.b);
+  box.innerHTML = "";
+  const svg = el("svg", { viewBox: `0 0 ${W} ${H}`, height: H, role: "img", "aria-label": "Running profit after fees by trade" }, box);
+  [lo0, 0, hi0].filter((v, i, a) => a.indexOf(v) === i).forEach(v => { el("line", { x1: m.l, x2: W - m.r, y1: Y(v), y2: Y(v), stroke: v === 0 ? "#bdbdbd" : "#ececec" }, svg); el("text", { x: m.l - 6, y: Y(v) + 4, "text-anchor": "end" }, svg, (v < 0 ? "-$" : "$") + Math.abs(v).toFixed(0)); });
+  let d = "M" + X(0) + " " + Y(pts[0][1]);
+  for (let i = 1; i < pts.length; i++) d += "L" + X(i).toFixed(1) + " " + Y(pts[i][1]).toFixed(1);
+  el("path", { d, fill: "none", stroke: "#257de0", "stroke-width": 2, "stroke-linejoin": "round" }, svg);
+  if (pts.length <= 60) pts.forEach((p, i) => el("circle", { cx: X(i), cy: Y(p[1]), r: 3.5, fill: "#257de0", stroke: "#fff", "stroke-width": 1.5 }, svg));
+  el("text", { x: m.l, y: H - 6 }, svg, "first trade"); el("text", { x: W - m.r, y: H - 6, "text-anchor": "end" }, svg, "trade " + pts.length);
+}
+
+function render() {
+  if (D.rule && D.rule.settle_from > 1) $("rulenote").textContent = "Trades 1 to " + (D.rule.settle_from - 1) + " were sold after 30 seconds." + (D.rule.banded_from > D.rule.settle_from ? (D.rule.banded_from - 1 === D.rule.settle_from ? " Trade " + D.rule.settle_from : " Trades " + D.rule.settle_from + " to " + (D.rule.banded_from - 1)) + " used a single bar of 0.5 and 100 shares." : "");
+  const s = D.summary, st = D.stats, m = D.market, sig = st.last_signal;
+  $("pnl").textContent = money(s.pnl); $("pnl").className = "v " + cls(s.pnl);
+  $("pnls").textContent = s.trades ? money(s.pnl / s.trades) + " a trade on average" : "";
+  $("n").textContent = s.trades; $("ns").textContent = s.trades ? s.wins + " made money (" + Math.round(100 * s.wins / s.trades) + "%)" + (s.open ? ", " + s.open + " open" : "") : (s.open ? s.open + " open" : "none yet");
+  $("gross").textContent = money(s.before_fees); $("gross").className = "v " + cls(s.before_fees);
+  $("fees").textContent = "$" + s.fees.toFixed(2); $("feess").textContent = m ? "rate " + m.fee_rate + " x price x (1 - price)" : "";
+  $("until").textContent = D.run_until ? "Runs until " + new Date(D.run_until * 1000).toUTCString().slice(5, 22) + " UTC" : "";
+  let h = "";
+  if (st.note !== "Running") h = esc(st.note);
+  else if (!m) h = "Between markets.";
+  else {
+    const mid = m.up_bid != null && m.up_ask != null ? ((m.up_bid + m.up_ask) / 2).toFixed(1) + "c" : "no two-sided price";
+    h = '<div class="now"><div>Market <b>' + esc(m.label) + "</b>, <b>" + Math.floor(m.seconds_left / 60) + "m " + (m.seconds_left % 60) + "s</b> left" + (m.tradable ? "" : " (watching only: joined after it opened)") + "</div>" +
+      "<div>Up is <b>" + mid + "</b>" + (m.up_bid != null && m.up_ask != null ? " (bid " + m.up_bid.toFixed(1) + ", ask " + m.up_ask.toFixed(1) + ")" : "") + "</div>" +
+      "<div>Bitcoin <b>" + (m.btc ? "$" + m.btc.toLocaleString("en-US", { maximumFractionDigits: 0 }) : "?") + "</b>" + (m.btc_vs_open_bp != null ? ", <b>" + (m.btc_vs_open_bp >= 0 ? "+" : "") + (m.btc_vs_open_bp / 100).toFixed(3) + "%</b> against the price to beat" : "") + "</div>" +
+      "<div>Trades in this market: <b>" + m.trades_here + "</b></div></div>";
+    if (sig && D.heartbeat - sig.at < 30) {
+      const w = v => Math.max(0, Math.min(100, 100 * v));
+      h += '<div style="margin-top:10px">Model, next 30 seconds: Up rises 10c or more <b>' + Math.round(100 * sig.p_up) + '%</b><div class="bar"><i style="width:' + w(sig.p_up) + '%;background:#257de0"></i></div>' +
+        "Up falls 10c or more <b>" + Math.round(100 * sig.p_down) + '%</b><div class="bar"><i style="width:' + w(sig.p_down) + '%;background:#f47230"></i></div>' +
+        "Signal <b>" + (sig.score >= 0 ? "+" : "") + sig.score.toFixed(2) + "</b>. It trades when the signal is beyond its bar: 0.3, 0.5 or 0.7 depending on the price.</div>";
+    } else h += '<div class="sub" style="margin-top:8px">No signal right now (price outside 5c to 95c, the first 10 seconds, or the last 30 seconds of a market).</div>';
+  }
+  $("now").innerHTML = h; $("now").className = "";
+  curve(s.curve);
+  $("log").innerHTML = D.trades.length ? D.trades.map(t => {
+    const p = t.pnl == null ? '<span class="p">' + esc(t.status) + "</span>" : '<span class="p ' + cls(t.pnl) + '">' + (t.status === "not filled" ? "no trade" : money(t.pnl)) + "</span>";
+    return '<div class="trade"><div class="h"><span><b>#' + t.id + " " + (t.status === "not filled" ? "Tried " : "Bought ") + esc(t.side) + "</b> at " + esc(t.time) + " UTC, market " + esc(t.market) + "</span>" + p + '</div><div class="t">' + esc(t.text) + "</div></div>";
+  }).join("") : '<div class="empty">No trades yet.</div>';
+  $("health").textContent = "Health: " + st.decisions.toLocaleString() + " signals computed, " + Math.round(st.infer_ms) + " ms each; order book feed " + (st.clob_lag_ms == null ? "?" : Math.round(st.clob_lag_ms)) + " ms behind Polymarket's clock, Binance " + (st.binance_lag_ms == null ? "?" : Math.round(st.binance_lag_ms)) + " ms; " + st.reconnects + " reconnects, clock at most " + Math.round(st.behind_ms) + " ms behind, " + st.late + " signals too late to trade, " + (st.skipped || 0) + " skipped. The Bitcoin price is a Binance stand-in for Chainlink, which is no longer public.";
+}
+let S = null, mins = 60, end = null;
+function signal() {
+  const box = $("sig"); if (!S || !D) return;
+  if (!S.bins.length) { const t = new Date(S.now * 1000).toUTCString().slice(5, 22); box.innerHTML = '<div class="empty">No signals saved for the ' + (mins < 60 ? mins + " minutes" : mins / 60 + (mins === 60 ? " hour" : " hours")) + " up to " + t + " UTC.<br>" + (end ? "Try Later, or pick a recorded day." : "Live saving started at " + (D.signals_from ? new Date(D.signals_from * 1000).toISOString().slice(11, 16) : "22:06") + " UTC, and the model gives no signal while a market is nearly decided. Pick a recorded day to see 14 to 23 December.") + "</div>"; $("px").innerHTML = ""; $("pxh").style.display = "none"; $("span").textContent = ""; $("signote").textContent = ""; return; }
+  $("pxh").style.display = "";
+  const W = box.clientWidth || 340, H = 230, m = { l: 40, r: 10, t: 10, b: 24 }, bar = D.rule.threshold, t0 = S.now - 60 * mins, t1 = S.now;
+  const X = t => m.l + (t - t0) / (t1 - t0) * (W - m.l - m.r), Y = v => m.t + (1 - (v + 1) / 2) * (H - m.t - m.b);
+  box.innerHTML = ""; const svg = el("svg", { viewBox: `0 0 ${W} ${H}`, height: H, role: "img", "aria-label": "Model signal over time" }, box);
+  [-1, -0.5, 0, 0.5, 1].forEach(v => { el("line", { x1: m.l, x2: W - m.r, y1: Y(v), y2: Y(v), stroke: v === 0 ? "#bdbdbd" : "#ececec" }, svg); el("text", { x: m.l - 6, y: Y(v) + 4, "text-anchor": "end" }, svg, (v > 0 ? "+" : "") + v); });
+  [bar, -bar].forEach(v => el("line", { x1: m.l, x2: W - m.r, y1: Y(v), y2: Y(v), stroke: "#666", "stroke-dasharray": "5 4" }, svg));
+  for (let i = 0; i <= 3; i++) { const t = t0 + (t1 - t0) * i / 3; el("text", { x: X(t), y: H - 6, "text-anchor": i === 0 ? "start" : i === 3 ? "end" : "middle" }, svg, new Date(t * 1000).toISOString().slice(11, 16)); }
+  const w = Math.max(1, S.width / (t1 - t0) * (W - m.l - m.r));
+  if (mins <= 15) { let d = "", last = 0; S.bins.forEach(b => { const v = Math.abs(b[1]) > Math.abs(b[2]) ? b[1] : b[2]; d += (b[0] - last > 5 ? "M" : "L") + X(b[0]).toFixed(1) + " " + Y(v).toFixed(1); last = b[0]; }); if (d) el("path", { d, fill: "none", stroke: "#257de0", "stroke-width": 1.5, "stroke-linejoin": "round" }, svg); }
+  else S.bins.forEach(b => el("rect", { x: X(b[0]) - w / 2, y: Y(b[2]), width: w, height: Math.max(1.5, Y(b[1]) - Y(b[2])), fill: "#257de0" }, svg));
+  const inside = D.trades.filter(t => t.at >= t0 && t.at <= t1);
+  inside.forEach(t => { const c = el("circle", { cx: X(t.at), cy: Y(t.score), r: 5, fill: t.pnl == null ? "#fff" : t.pnl > 0 ? "#0a8f6c" : "#d13438", stroke: t.pnl == null ? "#191919" : "#fff", "stroke-width": 1.5 }, svg); el("title", {}, c, "Trade " + t.id + ": " + t.side + ", signal " + t.score.toFixed(2) + (t.pnl == null ? "" : ", " + money(t.pnl))); });
+  const H2 = 150, px = $("px"); px.innerHTML = "";
+  const g = el("svg", { viewBox: `0 0 ${W} ${H2}`, height: H2, role: "img", "aria-label": "Actual price of Up over time" }, px), Y2 = v => 8 + (1 - v / 100) * (H2 - 14);
+  [0, 50, 100].forEach(v => { el("line", { x1: m.l, x2: W - m.r, y1: Y2(v), y2: Y2(v), stroke: "#ececec" }, g); el("text", { x: m.l - 6, y: Y2(v) + 4, "text-anchor": "end" }, g, v + "c"); });
+  let path = "", was = null; S.bins.forEach(b => { const k = Math.floor((b[0] - 0.05) / 300); path += (k === was ? "L" : "M") + X(b[0]).toFixed(1) + " " + Y2(b[3]).toFixed(1); was = k; });
+  if (path) el("path", { d: path, fill: "none", stroke: "#f47230", "stroke-width": mins <= 60 ? 1.5 : 1, "stroke-linejoin": "round" }, g);
+  inside.forEach(t => el("circle", { cx: X(t.at), cy: Y2(t.up_mid), r: 5, fill: t.pnl == null ? "#fff" : t.pnl > 0 ? "#0a8f6c" : "#d13438", stroke: t.pnl == null ? "#191919" : "#fff", "stroke-width": 1.5 }, g));
+  const f = t => new Date(t * 1000).toUTCString().slice(5, 22);
+  $("span").textContent = f(t0) + " to " + f(t1) + " UTC";
+  $("signote").textContent = "Dots are live paper trades: green made money, red lost, white is still open. " + (S.count ? S.count.toLocaleString() + " signals shown, " + S.over + " beyond the bar. " : "No signals saved in this stretch. ") + "Live signals are saved from " + (D.signals_from ? f(D.signals_from) : "22:05") + " UTC; before that only the ones at trades were kept. 14 to 23 December are recorded days run through the same model.";
+}
+async function loadSignal() { try { const r = await fetch("/signals?minutes=" + mins + "&bar=" + (D ? D.rule.threshold : 0.5) + (end ? "&end=" + end : ""), { cache: "no-store" }); if (!r.ok) throw 0; S = await r.json(); signal(); } catch (e) {} }
+$("pick").addEventListener("click", e => { const b = e.target.closest("button"); if (!b) return; mins = +b.dataset.m; [...$("pick").children].forEach(c => c.classList.toggle("on", c === b)); loadSignal(); });
+for (let d = 23; d >= 14; d--) $("day").add(new Option(d + " December", d));
+const mark = () => [...$("nav").querySelectorAll("button")].forEach(b => b.classList.toggle("on", b.dataset.n === "0" && !end));
+$("nav").addEventListener("click", e => { const b = e.target.closest("button"); if (!b) return; const n = +b.dataset.n, now = Date.now() / 1000; end = n ? (end || now) + n * mins * 60 : null; if (end && end >= now) end = null; if (!end) $("day").value = ""; mark(); loadSignal(); });
+$("day").addEventListener("change", e => { if (!e.target.value) return; end = Date.UTC(2026, 11, +e.target.value) / 1000 + (mins >= 1440 ? 86400 : 43200); mark(); loadSignal(); });
+async function load() { try { const r = await fetch("/paper-data", { cache: "no-store" }); if (!r.ok) throw 0; const j = await r.json(); if (j && j.summary) { D = j; at = Date.now() - 1000 * Math.max(0, j.now - j.heartbeat); render(); } } catch (e) {} }
+setInterval(() => { const s = at ? (Date.now() - at) / 1000 : null; $("dot").className = "dot" + (s !== null && s < 20 ? "" : " stale"); $("live").textContent = s === null ? "Connecting" : s < 20 ? "Live" : "Not running, last update " + ago(s) + " ago"; }, 1000);
+{ const u = new URLSearchParams(location.search), m = +u.get("m"), d = +u.get("day");
+  if ([15, 60, 360, 1440].includes(m)) { mins = m; [...$("pick").children].forEach(c => c.classList.toggle("on", +c.dataset.m === m)); }
+  if (d >= 14 && d <= 23) { $("day").value = d; end = Date.UTC(2026, 11, d) / 1000 + (mins >= 1440 ? 86400 : 43200); mark(); } }
+window.addEventListener("resize", () => { if (D) { render(); signal(); } });
+load().then(loadSignal); setInterval(load, 3000); setInterval(() => end || loadSignal(), 10000);
+</script>
+</body>
+</html>

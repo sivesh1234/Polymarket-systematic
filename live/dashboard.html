@@ -1,0 +1,211 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Polymarket model training</title>
+<style>
+  :root { --text:#191919; --muted:#666666; --line:#e6e6e6; --surface:#ffffff; --page:#f6f6f4; --blue:#257de0; --orange:#f47230; --good:#00b894; }
+  * { box-sizing:border-box; }
+  body { margin:0; background:var(--page); color:var(--text); font:15px/1.45 Inter, -apple-system, "Segoe UI", Roboto, sans-serif; }
+  main { max-width:1100px; margin:0 auto; padding:16px 12px 40px; }
+  h1 { font-size:20px; margin:0 0 4px; }
+  h2 { font-size:15px; margin:0; }
+  .sub { color:var(--muted); font-size:13px; }
+  .top { display:flex; flex-wrap:wrap; gap:8px 16px; align-items:center; margin:8px 0 14px; font-size:13px; color:var(--muted); }
+  .dot { display:inline-block; width:8px; height:8px; border-radius:50%; background:var(--good); margin-right:6px; }
+  .dot.stale { background:#b0b0b0; }
+  .card { background:var(--surface); border:1px solid var(--line); border-radius:10px; padding:12px; margin-bottom:12px; }
+  .grid { display:grid; grid-template-columns:1fr; gap:12px; }
+  @media (min-width:800px) { .grid { grid-template-columns:1fr 1fr; } }
+  .grid .card { margin:0; }
+  .legend { display:flex; flex-wrap:wrap; gap:4px 14px; font-size:13px; color:var(--muted); margin:6px 0 2px; }
+  .chip { display:inline-block; width:14px; height:3px; border-radius:2px; vertical-align:middle; margin-right:6px; }
+  table { width:100%; border-collapse:collapse; font-size:13px; }
+  th { text-align:left; color:var(--muted); font-weight:500; padding:4px 6px; border-bottom:1px solid var(--line); white-space:nowrap; }
+  td { padding:6px; border-bottom:1px solid var(--line); white-space:nowrap; }
+  tr:last-child td { border-bottom:0; }
+  td.n, th.n { text-align:right; font-variant-numeric:tabular-nums; }
+  .run { display:grid; grid-template-columns:1fr auto; gap:8px; padding:8px 0; border-top:1px solid var(--line); font-size:14px; } .run:first-child { border-top:0; } .run .n { text-align:right; font-variant-numeric:tabular-nums; }
+  .plot { position:relative; touch-action:pan-y; }
+  svg { display:block; width:100%; }
+  svg text { font:11px Inter, -apple-system, sans-serif; fill:var(--muted); }
+  .tip { position:absolute; pointer-events:none; background:var(--surface); border:1px solid var(--line); border-radius:8px; padding:6px 8px;
+         font-size:12px; box-shadow:0 2px 8px rgba(0,0,0,.08); display:none; white-space:nowrap; z-index:2; }
+  .tip b { font-weight:600; }
+  .ctl { display:flex; align-items:center; gap:8px; font-size:13px; color:var(--muted); margin-top:6px; }
+  .ctl input { flex:1; max-width:220px; accent-color:var(--blue); }
+  .empty { color:var(--muted); font-size:13px; padding:28px 0; text-align:center; }
+</style>
+</head>
+<body>
+<main>
+  <h1>Polymarket order book model: training runs</h1>
+  <div class="sub">The six full-length runs from earlier on 25 December. <a href="/" style="color:#257de0">Settings tests</a>, <a href="/paper" style="color:#257de0">live paper trading</a>. Trained on 97 days (14 Aug to 18 Nov). Validation loss is measured on 14 later days (19 Nov to 2 Dec) the networks never train on. Lower is better.</div>
+  <div class="top"><span><span class="dot stale" id="dot"></span><span id="live">Connecting</span></span><span id="stage"></span></div>
+
+  <div class="card">
+    <h2>Runs</h2>
+    <div class="sub">Best 30-second validation loss of each run. Lower is better.</div><div id="runs"></div>
+  </div>
+
+  <div class="grid">
+    <div class="card">
+      <h2>Validation loss, 30-second label (the one that matters)</h2>
+      <div class="sub">One point after each full pass over the training days. A run stops when this stops falling.</div>
+      <div class="legend" id="lg1"></div>
+      <div class="plot" id="val30"></div>
+    </div>
+    <div class="card">
+      <h2>Training loss</h2>
+      <div class="sub">Average over all three labels, updated every 100 training steps.</div>
+      <div class="legend" id="lg2"></div>
+      <div class="plot" id="train"></div>
+      <div class="ctl"><label for="sm">Smoothing</label><input id="sm" type="range" min="0" max="0.95" step="0.05" value="0.6"><span id="smv">0.60</span></div>
+    </div>
+    <div class="card">
+      <h2>Validation loss, 10-second label</h2>
+      <div class="legend" id="lg3"></div>
+      <div class="plot" id="val10"></div>
+    </div>
+    <div class="card">
+      <h2>Validation loss, 60-second label</h2>
+      <div class="legend" id="lg4"></div>
+      <div class="plot" id="val60"></div>
+    </div>
+  </div>
+  <div class="sub">This page refreshes itself every 10 seconds. Each model is trained three times from different random starts (seeds 0, 1 and 2), so there are three lines per colour.</div>
+</main>
+
+<script>
+const MODELS = { flow: { label: "Transformer", color: "#257de0" }, context: { label: "DeepLOB (comparison)", color: "#f47230" }, flow_eth: { label: "Transformer + Ethereum markets", color: "#00b894" } };
+const NS = "http://www.w3.org/2000/svg";
+let DATA = null, fetchedAt = 0, hover = {};
+
+const el = (tag, attrs, parent, text) => {
+  const e = document.createElementNS(NS, tag);
+  for (const k in attrs) e.setAttribute(k, attrs[k]);
+  if (text !== undefined) e.textContent = text;
+  if (parent) parent.appendChild(e);
+  return e;
+};
+const esc = s => String(s).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+const runName = r => (MODELS[r.model] ? MODELS[r.model].label : r.model) + ", seed " + r.seed;
+const runList = () => Object.values(DATA.runs).sort((a, b) => (a.model === b.model ? a.seed - b.seed : a.model === "flow" ? -1 : 1));
+
+function ticks(lo, hi, n) {
+  const span = hi - lo || 1, raw = span / n, mag = Math.pow(10, Math.floor(Math.log10(raw)));
+  const step = [1, 2, 2.5, 5, 10].map(m => m * mag).find(s => s >= raw);
+  const out = [];
+  for (let v = Math.ceil(lo / step) * step; v <= hi + 1e-9; v += step) out.push(+v.toFixed(10));
+  return { out, digits: Math.max(0, -Math.floor(Math.log10(step)) + (String(step / mag).includes(".") ? 1 : 0)) };
+}
+
+function smooth(pts, a) {
+  if (!a) return pts;
+  let s = null;
+  return pts.map(([x, y]) => { s = s === null ? y : a * s + (1 - a) * y; return [x, s]; });
+}
+
+function draw(id, series, opt) {
+  const box = document.getElementById(id);
+  const all = series.flatMap(s => s.pts);
+  if (!all.length) { box.innerHTML = '<div class="empty">' + opt.empty + "</div>"; return; }
+  const W = box.clientWidth || 340, H = 230, m = { l: 46, r: 12, t: 10, b: 30 };
+  const xmax = Math.max(1, opt.xmax || 0, Math.ceil(Math.max(...all.map(p => p[0])) - 1e-9));
+  const ys = all.map(p => p[1]).sort((a, b) => a - b);
+  let lo = ys[0], hi = ys.length > 40 ? ys[Math.floor(ys.length * 0.985)] : ys[ys.length - 1];
+  const pad = (hi - lo) * 0.12 || 0.01; lo -= pad; hi += pad;
+  const X = x => m.l + (x / xmax) * (W - m.l - m.r), Y = y => m.t + (1 - (Math.min(y, hi) - lo) / (hi - lo)) * (H - m.t - m.b);
+
+  box.innerHTML = "";
+  const svg = el("svg", { viewBox: `0 0 ${W} ${H}`, height: H, role: "img", "aria-label": opt.title }, box);
+  const yt = ticks(lo, hi, 4);
+  yt.out.forEach(v => {
+    el("line", { x1: m.l, x2: W - m.r, y1: Y(v), y2: Y(v), stroke: "#ececec" }, svg);
+    el("text", { x: m.l - 6, y: Y(v) + 4, "text-anchor": "end" }, svg, v.toFixed(yt.digits));
+  });
+  const xstep = xmax > 12 ? 2 : 1;
+  for (let v = 0; v <= xmax; v += xstep) el("text", { x: X(v), y: H - m.b + 15, "text-anchor": "middle" }, svg, v);
+  el("text", { x: (m.l + W - m.r) / 2, y: H - 2, "text-anchor": "middle" }, svg, "Passes over the training days");
+  el("line", { x1: m.l, x2: W - m.r, y1: H - m.b, y2: H - m.b, stroke: "#cfcfcf" }, svg);
+
+  series.forEach(s => {
+    if (!s.pts.length) return;
+    el("path", { d: s.pts.map((p, i) => (i ? "L" : "M") + X(p[0]).toFixed(1) + " " + Y(p[1]).toFixed(1)).join(""), fill: "none", stroke: s.color, "stroke-width": 2, "stroke-linejoin": "round", "stroke-linecap": "round", opacity: 0.9 }, svg);
+    if (opt.markers) s.pts.forEach(p => el("circle", { cx: X(p[0]), cy: Y(p[1]), r: 4, fill: s.color, stroke: "#fff", "stroke-width": 2 }, svg));
+  });
+
+  const cross = el("line", { y1: m.t, y2: H - m.b, stroke: "#999", "stroke-dasharray": "3 3", visibility: "hidden" }, svg);
+  const tip = document.createElement("div"); tip.className = "tip"; box.appendChild(tip);
+  const show = px => {
+    const x = Math.max(0, Math.min(xmax, ((px - m.l) / (W - m.l - m.r)) * xmax));
+    const rows = series.filter(s => s.pts.length).map(s => {
+      const p = s.pts.reduce((a, b) => (Math.abs(b[0] - x) < Math.abs(a[0] - x) ? b : a));
+      return { s, p };
+    }).filter(r => Math.abs(r.p[0] - x) < xmax * 0.08 + 0.05);
+    if (!rows.length) { tip.style.display = "none"; cross.setAttribute("visibility", "hidden"); return; }
+    const near = rows.reduce((a, b) => (Math.abs(b.p[0] - x) < Math.abs(a.p[0] - x) ? b : a)).p[0];
+    cross.setAttribute("x1", X(near)); cross.setAttribute("x2", X(near)); cross.setAttribute("visibility", "visible");
+    tip.innerHTML = "<b>Pass " + near.toFixed(opt.markers ? 0 : 2) + "</b><br>" + rows.sort((a, b) => a.p[1] - b.p[1]).map(r =>
+      '<span class="chip" style="background:' + r.s.color + '"></span>' + esc(r.s.name) + ": <b>" + r.p[1].toFixed(4) + "</b>").join("<br>");
+    tip.style.display = "block";
+    const left = X(near) + 10 + tip.offsetWidth > W ? X(near) - 10 - tip.offsetWidth : X(near) + 10;
+    tip.style.left = Math.max(0, left) + "px"; tip.style.top = m.t + "px";
+  };
+  const at = e => { const r = svg.getBoundingClientRect(); hover[id] = ((e.clientX - r.left) / r.width) * W; show(hover[id]); };
+  svg.addEventListener("pointermove", at); svg.addEventListener("pointerdown", at);
+  svg.addEventListener("pointerleave", () => { delete hover[id]; tip.style.display = "none"; cross.setAttribute("visibility", "hidden"); });
+  if (hover[id] !== undefined) show(hover[id]);
+}
+
+function ago(s) { return s < 90 ? Math.round(s) + " s" : s < 5400 ? Math.round(s / 60) + " min" : (s / 3600).toFixed(1) + " h"; }
+
+function render() {
+  if (!DATA) return;
+  const runs = runList(), now = DATA.now;
+  document.getElementById("stage").textContent = DATA.stage ? "Stage: " + DATA.stage : "";
+  const legend = Object.values(MODELS).map(m => '<span><span class="chip" style="background:' + m.color + '"></span>' + m.label + "</span>").join("");
+  ["lg1", "lg2", "lg3", "lg4"].forEach(i => (document.getElementById(i).innerHTML = legend));
+
+  let html = runs.length ? "" : '<div class="sub">No runs have reported yet.</div>';
+  runs.forEach(r => {
+    const v = r.val || [], t = r.train || [], c = (MODELS[r.model] || {}).color || "#999";
+    const pass = t.length ? t[t.length - 1][0] : 0, best = v.length ? v.reduce((a, b) => (b[2] < a[2] ? b : a)) : null;
+    let status = r.status;
+    if (r.status === "finished") status = "finished after " + Math.round(pass) + " passes";
+    else if (now - r.updated > 900) status = "no update for " + ago(now - r.updated);
+    else status += ", pass " + pass.toFixed(1) + " of up to " + r.max_passes;
+    html += "<div class='run'><div><span class='chip' style='background:" + c + "'></span><b>" + esc(runName(r)) + "</b><br><span class='sub'>" + esc(status[0].toUpperCase() + status.slice(1)) + "</span></div>" +
+      "<div class='n'><b>" + (best ? best[2].toFixed(4) : "") + "</b><br><span class='sub'>" + (best ? "best, at pass " + best[0] : "") + "</span></div></div>";
+  });
+  document.getElementById("runs").innerHTML = html;
+
+  const a = +document.getElementById("sm").value;
+  const mk = f => runs.map(r => ({ name: runName(r), color: (MODELS[r.model] || {}).color || "#999", pts: f(r) }));
+  const xmax = Math.max(0, ...runs.map(r => (r.train && r.train.length ? r.train[r.train.length - 1][0] : 0)));
+  const wait = "No pass has finished yet. The first points arrive about 7 minutes (DeepLOB) and 20 minutes (transformer) after training starts.";
+  draw("val30", mk(r => (r.val || []).map(v => [v[0], v[2]])), { markers: true, xmax, empty: wait, title: "Validation loss, 30-second label" });
+  draw("train", mk(r => smooth(r.train || [], a)), { xmax, empty: "Waiting for the first training steps.", title: "Training loss" });
+  draw("val10", mk(r => (r.val || []).map(v => [v[0], v[1]])), { markers: true, xmax, empty: wait, title: "Validation loss, 10-second label" });
+  draw("val60", mk(r => (r.val || []).map(v => [v[0], v[3]])), { markers: true, xmax, empty: wait, title: "Validation loss, 60-second label" });
+}
+
+async function load() {
+  try {
+    const r = await fetch("data", { cache: "no-store" });
+    if (!r.ok) throw new Error(r.status);
+    DATA = await r.json(); fetchedAt = Date.now(); render();
+  } catch (e) { /* keep the last picture; the status line shows it is stale */ }
+}
+setInterval(() => {
+  const s = fetchedAt ? (Date.now() - fetchedAt) / 1000 : null;
+  document.getElementById("dot").className = "dot" + (s !== null && s < 30 ? "" : " stale");
+  document.getElementById("live").textContent = s === null ? "Connecting" : s < 30 ? "Live, updated " + Math.round(s) + " s ago" : "Not updating, last data " + ago(s) + " ago";
+}, 1000);
+document.getElementById("sm").addEventListener("input", e => { document.getElementById("smv").textContent = (+e.target.value).toFixed(2); render(); });
+window.addEventListener("resize", render);
+load(); setInterval(load, 10000);
+</script>
+</body>
+</html>

@@ -1,0 +1,42 @@
+ingest {'day': '2026-11-28', 'files': 288, 'best_price_match': 0.9996, 'two_sided': 0.798, 'resolved': 288, 'outcome_match': 1.0}
+ingest {'day': '2026-11-29', 'files': 288, 'best_price_match': 0.9995, 'two_sided': 0.784, 'resolved': 288, 'outcome_match': 1.0}
+ingest {'day': '2026-11-30', 'files': 288, 'best_price_match': 0.9996, 'two_sided': 0.767, 'resolved': 288, 'outcome_match': 1.0}
+ingest {'day': '2026-12-01', 'files': 288, 'best_price_match': 0.9996, 'two_sided': 0.762, 'resolved': 288, 'outcome_match': 1.0}
+ingest {'day': '2026-12-02', 'files': 288, 'best_price_match': 0.9986, 'two_sided': 0.771, 'resolved': 288, 'outcome_match': 1.0}
+ingest {'day': '2026-12-03', 'files': 288, 'best_price_match': 0.9993, 'two_sided': 0.777, 'resolved': 288, 'outcome_match': 1.0}
+ingest {'day': '2026-12-04', 'files': 288, 'best_price_match': 0.9994, 'two_sided': 0.774, 'resolved': 288, 'outcome_match': 1.0}
+ingest {'day': '2026-12-05', 'files': 288, 'best_price_match': 0.9994, 'two_sided': 0.781, 'resolved': 288, 'outcome_match': 1.0}
+ingest {'day': '2026-12-06', 'files': 288, 'best_price_match': 0.9995, 'two_sided': 0.764, 'resolved': 288, 'outcome_match': 1.0}
+ingest {'day': '2026-12-07', 'files': 288, 'best_price_match': 0.9997, 'two_sided': 0.767, 'resolved': 288, 'outcome_match': 1.0}
+ingest {'day': '2026-12-08', 'files': 288, 'best_price_match': 0.9997, 'two_sided': 0.772, 'resolved': 288, 'outcome_match': 1.0}
+ingest {'day': '2026-12-09', 'files': 288, 'best_price_match': 0.9997, 'two_sided': 0.776, 'resolved': 288, 'outcome_match': 1.0}
+ingest {'day': '2026-12-10', 'files': 288, 'best_price_match': 0.9997, 'two_sided': 0.765, 'resolved': 288, 'outcome_match': 1.0}
+ingest {'day': '2026-12-11', 'files': 288, 'best_price_match': 0.9998, 'two_sided': 0.774, 'resolved': 288, 'outcome_match': 1.0}
+ingest {'day': '2026-12-12', 'files': 288, 'best_price_match': 0.9998, 'two_sided': 0.8, 'resolved': 288, 'outcome_match': 1.0}
+ingest {'day': '2026-12-13', 'files': 288, 'best_price_match': 0.9997, 'two_sided': 0.81, 'resolved': 288, 'outcome_match': 1.0}
+Container terminated due to preemption. Your Function will be restarted with the same input. For more details, see https://modal.com/docs/guide/preemption
+ingest {'day': '2026-12-14', 'files': 288, 'best_price_match': 0.9996, 'two_sided': 0.789, 'resolved': 288, 'outcome_match': 1.0}
+ingest {'day': '2026-12-15', 'files': 288, 'best_price_match': 0.9991, 'two_sided': 0.793, 'resolved': 288, 'outcome_match': 1.0}
+ingest {'day': '2026-12-16', 'files': 288, 'best_price_match': 0.9999, 'two_sided': 0.788, 'resolved': 288, 'outcome_match': 1.0}
+ingest {'day': '2026-12-17', 'files': 288, 'best_price_match': 0.9999, 'two_sided': 0.809, 'resolved': 288, 'outcome_match': 1.0}
+ingest {'day': '2026-12-18', 'files': 288, 'best_price_match': 0.9999, 'two_sided': 0.795, 'resolved': 288, 'outcome_match': 1.0}
+ingest {'day': '2026-12-19', 'files': 288, 'best_price_match': 0.9999, 'two_sided': 0.815, 'resolved': 288, 'outcome_match': 1.0}
+ingest {'day': '2026-12-20', 'files': 288, 'best_price_match': 1.0, 'two_sided': 0.816, 'resolved': 288, 'outcome_match': 1.0}
+ingest {'day': '2026-12-21', 'files': 288, 'best_price_match': 1.0, 'two_sided': 0.81, 'resolved': 288, 'outcome_match': 1.0}
+ingest {'day': '2026-12-22', 'files': 288, 'best_price_match': 0.9999, 'two_sided': 0.807, 'resolved': 288, 'outcome_match': 1.0}
+ingest {'day': '2026-12-23', 'files': 288, 'best_price_match': 0.9999, 'two_sided': 0.81, 'resolved': 288, 'outcome_match': 1.0}
+flow 0 train days 97 samples 5462358 val days 14
+context 0 train days 97 samples 5462358 val days 14
+flow 1 train days 97 samples 5462358 val days 14
+flow 2 train days 97 samples 5462358 val days 14
+context 1 train days 97 samples 5462358 val days 14
+context 2 train days 97 samples 5462358 val days 14
+/usr/local/lib/python3.12/site-packages/torch/nn/modules/conv.py:560: UserWarning: Using padding='same' with even kernel lengths and odd dilation may require a zero-padded copy of the input be created (Triggered internally at /__w/pytorch/pytorch/aten/src/ATen/native/Convolution.cpp:1127.)
+  return F.conv2d(
+/usr/local/lib/python3.12/site-packages/torch/nn/modules/conv.py:560: UserWarning: Using padding='same' with even kernel lengths and odd dilation may require a zero-padded copy of the input be created (Triggered internally at /__w/pytorch/pytorch/aten/src/ATen/native/Convolution.cpp:1127.)
+  return F.conv2d(
+/usr/local/lib/python3.12/site-packages/torch/nn/modules/conv.py:560: UserWarning: Using padding='same' with even kernel lengths and odd dilation may require a zero-padded copy of the input be created (Triggered internally at /__w/pytorch/pytorch/aten/src/ATen/native/Convolution.cpp:1127.)
+  return F.conv2d(
+context/0 {'epoch': 0, 'train': 0.8552572012980135, 'val': [0.9299333095550537, 0.8912017345428467, 0.8545128703117371], 'seconds': 416.7991054058075}
+context/2 {'epoch': 0, 'train': 0.8547275480723969, 'val': [0.9316133260726929, 0.89127516746521, 0.8541474342346191], 'seconds': 418.3457336425781}
+context/1 {'epoch': 0, 'train': 0.8569056919642857, 'val': [0.9306337833404541, 0.8905954957008362, 0.8526275157928467], 'seconds': 422.8295018672943}
