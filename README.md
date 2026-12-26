@@ -4,7 +4,7 @@
 
 1. Can a transformer infer any signal from limit order book data?
 2. How good are AI models at quantitative trading research? Claude, an AI model, wrote the code and ran the studies here under the author's direction, on 25 and 26 December 2026.
-   The yardstick is the author's own final-year project at Oxford in 2019, which took six months.
+   The yardstick is the author's own [final-year project at Oxford](#how-good-is-ai-at-this-kind-of-research), which took six months.
 
 We tested the first on Polymarket, which runs a new market every five minutes on whether Bitcoin will end higher or lower than it started.
 LOBformer is a small transformer inspired by [DeepLOB](https://arxiv.org/abs/1808.03668). It tries to spot when the price of "Up" is about to jump.
@@ -66,6 +66,23 @@ narrowed and quotes became faster.
 
 **What the numbers leave out.** One day is a small sample. The 14 trades made under earlier rules that evening lost $102 and are not counted above.
 Simulated fills assume every share on offer is ours, and only real orders can test that.
+
+## How good is AI at this kind of research?
+
+The author's final-year report at Oxford, dated 2020, asked a similar question of a different market. Side by side:
+
+| | Oxford project | LOBformer |
+|---|---|---|
+| **Question** | Can an LSTM find trends in prices and trade them? | Can a transformer find a signal in order books? |
+| **Data** | Daily share prices, half-hour currency prices | Order books and trades, 132 days of 5-minute markets |
+| **Model** | Two-layer LSTM, then portfolio optimisation | Transformer, 1.2 million parameters |
+| **Costs in the test** | Trading fees ignored | Spread, fee, depth and delay charged |
+| **Main result** | +201% over 3,000 trading days, p = 0.0004 | Direction p = 0.0001, profit p = 0.42 |
+| **Time** | Six months | Under 6 hours to the main test, about 30 with the live run |
+
+- **Speed is the clear difference.** The AI went from first request to a tested model in an afternoon.
+- **The results can't be ranked.** The markets differ and the tests were not equally strict, so the p-values don't compare.
+- **It was not the AI alone.** The author chose the question, the larger price moves to aim for, the transformer and the random-favourite benchmark.
 
 ## Explore the code
 
