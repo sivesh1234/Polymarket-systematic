@@ -1,0 +1,590 @@
+\documentclass[11pt,a4paper]{article}
+\usepackage[T1]{fontenc}
+\usepackage[utf8]{inputenc}
+\usepackage{lmodern}
+\usepackage[british]{babel}
+\usepackage[margin=2.7cm]{geometry}
+\usepackage{amsmath,amssymb}
+\usepackage{booktabs,tabularx,array}
+\usepackage{microtype}
+\usepackage[font=small,labelfont=bf,labelsep=period]{caption}
+\usepackage[authoryear,round]{natbib}
+\usepackage{pgfplots}
+\pgfplotsset{compat=1.17}
+\usepgfplotslibrary{dateplot,groupplots}
+\usetikzlibrary{arrows.meta,positioning,calc}
+\usepackage[hidelinks,colorlinks,linkcolor=black,citecolor=ink,urlcolor=ink]{hyperref}
+\definecolor{ink}{RGB}{31,78,121}
+\definecolor{lt}{gray}{0.72}
+\newcolumntype{L}{>{\raggedright\arraybackslash}X}
+\newcommand{\LOB}{\textsc{LOBformer}}
+\newcommand{\us}{\$}
+\pgfplotsset{paper/.style={axis lines=left,axis line style={-},tick align=outside,tick style={black,thin},
+  label style={font=\small},tick label style={font=\footnotesize},legend style={draw=none,fill=none,font=\footnotesize}}}
+\hypersetup{pdftitle={LOBformer: Predicting and Trading Five-Minute Bitcoin Prediction Markets from the Limit Order Book},pdfauthor={Sivesh Sukumar}}
+
+\title{\textbf{LOBformer: Predicting and Trading\\Five-Minute Bitcoin Prediction Markets\\from the Limit Order Book}}
+\author{Sivesh Sukumar}
+\date{26 December 2026}
+
+\renewcommand{\topfraction}{0.9}\renewcommand{\bottomfraction}{0.6}\renewcommand{\textfraction}{0.07}\renewcommand{\floatpagefraction}{0.85}
+\begin{document}
+\maketitle
+
+\begin{abstract}
+\noindent We ask whether a transformer can infer any signal from limit order book data, and separately whether such a signal can be traded at a profit. Our setting is Polymarket's five-minute Bitcoin markets. The model, \LOB{}, has 1.2 million parameters and reads ten seconds of the ten-level order book together with Bitcoin prices and recent trades. It is trained on 97 days of tick data, selected on 14 and tested on the following 21. The model predicts direction better than chance ($p=0.0001$) and is right on 59\% of large 30-second moves. Profit is not established: simulated trading earns \us345 after fees over 3{,}370 trades ($p=0.42$). Performance breaks on 14 December 2026, when the spread narrows towards one cent; the strategy earns \us3{,}054 before that date and loses \us2{,}709 after it. In a 24-hour live paper-trading run, a revised rule earns \us231 on 102 trades, a result matched by 14\% to 28\% of traders who buy the market favourite at random times. We have not isolated the contribution of the order book from that of Bitcoin prices and trades. Because an AI model carried out the research under the author's direction, we also compare it with a six-month university project by the same author. The AI reached its main test in under six hours and tested more strictly, but relied on a person to choose the question and to insist on a fair benchmark.
+\end{abstract}
+
+\section{Introduction}
+
+Polymarket lists a new market every five minutes on whether Bitcoin will end the interval at or above its starting price. Each share pays \us1 if its side wins and nothing otherwise, so the price of an Up share can be read as the market's probability that Bitcoin rises. The markets trade on a public limit order book and settle within minutes, which makes them a compact setting for testing order book models.
+
+Deep learning models of limit order books have mostly been developed on equities. They can predict direction well, but accurate prediction does not guarantee a tradeable signal \citep{briola2024}. We therefore treat predictability and profitability as separate questions, and add a third about the research process itself:
+\begin{enumerate}\itemsep0pt
+\item Can a transformer infer any signal from limit order book data, in the sense of predicting the direction of the next 30 seconds better than chance?
+\item If so, does trading on that prediction make money after spread, fees and delay?
+\item How good are AI models at quantitative trading research, compared with a six-month university project by the author?
+\end{enumerate}
+
+We make five contributions. First, we introduce \LOB{}, a small transformer that combines order book, trade and Bitcoin price data. Second, we evaluate it in a simulation in which every order walks the displayed book, pays the taker fee and arrives after a delay. Third, we document a dated change in the market: most of the measured edge disappears on 14 December 2026, when spreads and quoting activity change sharply. Fourth, we report a 24-hour live paper-trading run against random traders who buy the favourite in the same markets. Fifth, we present a case study of AI-led research, including where the AI needed correcting. We also report what failed, because several of the negative results narrow down where any remaining edge could be.
+
+\section{Related work}
+
+\paragraph{Order book models.} \citet{zhang2018} introduced DeepLOB, which passes order book snapshots through convolutional layers and then a recurrent layer. It is our starting point and our comparison model. \citet{wallbridge2020} replaced the recurrent layer with self-attention, the mechanism introduced by \citet{vaswani2017}. \citet{berti2025} applied attention across both time and book features, and reported that performance falls when price trends are defined with transaction costs in mind.
+
+\paragraph{Prediction and profit.} \citet{briola2024} studied 15 NASDAQ stocks and found that high forecasting power does not necessarily produce actionable trading signals. Our results show the same gap in a prediction market.
+
+\paragraph{Polymarket.} \citet{dubach2026} documented the microstructure of Polymarket's order book across 600 markets. \citet{tsang2026} found that arbitrage deviations narrowed as the 2024 US election market matured. \citet{qin2026} released the full on-chain trade archive of Polymarket's first exchange. Closest to our setting, \citet{dai2026} studied the same five-minute Bitcoin contract and found that Binance order flow rises sharply in the last ten seconds before settlement and partly reverses afterwards.
+
+\paragraph{Backtest overfitting.} \citet{bailey2015} argued that hold-out samples can be unreliable safeguards when many strategies are tried. That warning applies to our later analyses, which we label as exploratory.
+
+\section{Market and data}
+
+\subsection{The contract}
+
+Up wins if the 60-second average Bitcoin price at the end of the interval is at or above the same average at the start. The averages come from Chainlink. There are 288 markets a day. Buying Down at price $1-P$ is equivalent to selling Up at $P$, so one book describes both sides. Orders that take liquidity pay a fee per share of
+\begin{equation}
+  f(P) = r\,P\,(1-P),
+\end{equation}
+which is largest when the outcome is most uncertain. Our main backtest assumes $r=0.07$. The live markets charged $r=0.05$, and we state which rate each result uses.
+
+\subsection{Sources}
+
+Historical order book, trade and Chainlink data come from PMData's tick archive. Binance BTCUSDT trades come from the exchange's public files. We rebuild the ten best price levels on each side every 100 milliseconds, using only messages the recorder had received by that moment. Binance trades enter the inputs 0.3 seconds after their exchange time, to allow for transmission.
+
+\subsection{Sample split}
+
+Table~\ref{tab:split} gives the split. It is in time order, so no later day informs an earlier one. Training begins on the day the current 60-second settlement rule took effect. One training pass covers 5.46 million samples. The test set holds 2.33 million samples from 6{,}048 markets.
+
+\begin{table}[htbp]
+\centering\small
+\caption{Sample split. All dates are in 2026.}\label{tab:split}
+\begin{tabular}{llrl}
+\toprule
+Set & Dates & Days & Use\\
+\midrule
+Training & 14 August to 18 November & 97 & Fit the weights\\
+Validation & 19 November to 2 December & 14 & Stopping point and trade threshold\\
+Test & 3 to 23 December & 21 & Main result\\
+Live paper run & 25 to 26 December & 1 & Revised trading rule on live prices\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsection{Pilot study}
+
+A pilot on PMData's free 14-day sample\footnote{\url{https://huggingface.co/datasets/mileswangs/polymarket-btc-updown-5m-orderbook-tick-data}} (8 to 21 August) came first. DeepLOB and a transformer without trade inputs both failed the pilot's three tests on 30-second direction and trading profit, although both predicted direction at 10 seconds ($p=0.0001$). They lost \us1{,}227 and \us1{,}660 on its three test days. That result motivated the longer history and the added trade inputs used here.
+
+\section{Model and training}
+
+\subsection{Prediction target}
+
+Let $m(t)$ be the midpoint between the best bid and ask for Up, in cents. The target compares the average midpoint over the last second of the horizon $h$ with the midpoint now:
+\begin{equation}
+  \Delta_h(t) = \frac{1}{10}\sum_{i=0}^{9} m(t+h-0.1\,i) - m(t).
+\end{equation}
+A sample is labelled a rise, a fall or no large move according to a threshold $\theta_h$:
+\begin{equation}
+  y_h(t) = \begin{cases} +1 & \text{if } \Delta_h(t) > \theta_h,\\ -1 & \text{if } \Delta_h(t) < -\theta_h,\\ \phantom{+}0 & \text{otherwise,}\end{cases}
+\end{equation}
+with $\theta_{10}=5$, $\theta_{30}=10$ and $\theta_{60}=15$ cents. The 30-second label is the primary one. Its threshold sits well above a typical round-trip cost of about 3.9 cents, measured in the pilot, so that correct predictions have room to cover costs.
+
+\subsection{Architecture}
+
+Figure~\ref{fig:arch} shows the model. Each 100-millisecond step becomes one token, which holds the price and size of ten bid and ten ask levels plus five trade measurements. Prices are expressed relative to the current midpoint, and sizes are log-scaled and standardised. A separate context token carries the Up price, time left, Bitcoin against the opening price, and recent Bitcoin moves and volatility.
+
+\begin{figure}[htbp]
+\centering
+\begin{tikzpicture}[font=\footnotesize,>={Stealth[length=2mm]},
+ b/.style={draw,rounded corners=1.5pt,align=center,inner sep=5pt,minimum height=1.05cm}]
+\node[b,text width=3.5cm] (ob) {\textbf{Order book}\\10 bid and 10 ask levels\\40 values per 100\,ms};
+\node[b,text width=3.5cm,right=.4cm of ob] (tr) {\textbf{Trades}\\3 Binance, 2 Polymarket\\5 values per 100\,ms};
+\node[b,text width=3.5cm,right=.4cm of tr] (cx) {\textbf{Context}\\Price, time, Bitcoin\\7 values};
+\node[b,text width=7.75cm,below=.65cm of $(ob.south)!.5!(tr.south)$] (tt) {\textbf{100 time tokens}\\Linear embedding, $\mathbb{R}^{45}\to\mathbb{R}^{128}$};
+\node[b,text width=3.5cm] (ct) at (cx |- tt) {\textbf{1 context token}\\Embedding into $\mathbb{R}^{128}$};
+\node[b,fill=ink!8,text width=12cm,below=.7cm of tt.south west,anchor=north west] (en) {\textbf{Transformer encoder, 6 layers}\\8 attention heads, width 128, feed-forward width 512\\Learned position for each of the 101 tokens};
+\node[b,text width=8.4cm,below=.6cm of en] (hd) {\textbf{Read-out from the context token}\\Probabilities of a fall, no large move and a rise\\at 10, 30 and 60 seconds};
+\node[b,below=.55cm of hd,minimum height=.7cm] (sg) {Signal $s(t)=\hat p^{\,+}_{30}(t)-\hat p^{\,-}_{30}(t)$};
+\draw[->] (ob.south) -- (ob.south |- tt.north); \draw[->] (tr.south) -- (tr.south |- tt.north); \draw[->] (cx) -- (ct);
+\draw[->] (tt.south) -- (tt.south |- en.north); \draw[->] (ct.south) -- (ct.south |- en.north);
+\draw[->] (en)--(hd); \draw[->] (hd)--(sg);
+\end{tikzpicture}
+\caption{\LOB{} architecture. The model has 1.21 million parameters.}\label{fig:arch}
+\end{figure}
+
+\LOB{} takes its problem framing and book inputs from DeepLOB but not its layers: it has no convolutions and no recurrent layer. The comparison model is DeepLOB with the same context values but without the trade inputs.
+
+\subsection{Training}
+
+Table~\ref{tab:train} lists the settings. Half of the training samples are mirrored: the market is shown from the Down side, with asks and bids swapped and the label reversed. This prevents the model from learning a fixed preference for Up or Down.
+
+\begin{table}[htbp]
+\centering\small
+\caption{Training settings.}\label{tab:train}
+\begin{tabular}{ll}
+\toprule
+Setting & Value\\
+\midrule
+Loss & Cross-entropy, averaged over the three horizons\\
+Optimiser & AdamW, learning rate $3\times10^{-4}$, weight decay 0.01\\
+Schedule & 1{,}000 warm-up steps, then cosine decay\\
+Batch size & 1{,}024\\
+Dropout & 0.1\\
+Length & At most 8 passes; stop after 2 without improvement\\
+Runs & 3 random seeds, predictions averaged\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+The best 30-second validation losses of the three runs were 0.8828, 0.8829 and 0.8827. Thirteen alternative settings, including shorter windows, recent data only and other learning rates, changed the validation loss by too little to matter. Adding Binance futures trades, a theoretical fair price or Ethereum markets gave no improvement either.
+
+\section{Evaluation method}
+
+\subsection{Trading simulation}
+
+The signal $s(t)$ is the predicted probability of a rise minus that of a fall at 30 seconds. When $|s(t)|$ exceeds a threshold, the simulator buys 100 shares of the favoured side: Up for a positive signal, Down for a negative one. The order reaches the market 0.3 seconds later and fills against the displayed asks, level by level. Only one position per market is open at a time.
+
+In the main backtest the position is sold 30 seconds after entry. The threshold was chosen on the validation days as the one with the highest net profit among those with at least 100 trades, which gave 0.5.
+
+\subsection{Statistical tests}
+
+A result counts as significant only if its $p$-value is below 1\%. Each test on recorded data uses 10{,}000 random draws, so the smallest possible $p$-value is 0.0001. Table~\ref{tab:tests} describes the tests.
+
+\begin{table}[htbp]
+\centering\small
+\caption{Statistical tests.}\label{tab:tests}
+\renewcommand{\arraystretch}{1.2}
+\begin{tabularx}{\textwidth}{@{}>{\raggedright\arraybackslash}p{2.8cm}LL@{}}
+\toprule
+Test & Null hypothesis & Construction of the null\\
+\midrule
+Direction & The sign of the signal is luck & Flip the sign of all signals in a market together, at random\\
+Random trader & Choosing the side adds nothing & Same markets, times, size and costs, with a coin flip for the side\\
+Profit above zero & Expected profit is zero or less & Resample whole markets with replacement\\
+Random favourite buyer & The model does no better than buying the favourite & Buy the side priced above 50 cents at random times in the same markets\\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+The first three tests were fixed before the test days were opened. Whole markets are flipped or resampled together because samples within a market overlap. The fourth test was added later and is the main test of the live run. A coin-flip trader is a weak opponent, because the model usually buys the favourite. The live version uses recorded live prices and the real settlement of every market, with no simulated outcomes.
+
+\section{Results}
+
+\subsection{Directional predictability}
+
+Over the 21 test days \LOB{} predicts direction better than chance at all three horizons, and a second test that swaps signals between markets agrees at 30 seconds. All of these $p$-values are 0.0001, the smallest the tests can give. Table~\ref{tab:dir} compares the two models.
+
+\begin{table}[htbp]
+\centering\small
+\caption{Directional accuracy and log loss on the test days. Accuracy counts only samples followed by a large move. Lower log loss is better.}\label{tab:dir}
+\begin{tabular}{llcccc}
+\toprule
+& & \multicolumn{2}{c}{Directional accuracy} & \multicolumn{2}{c}{Log loss}\\
+\cmidrule(lr){3-4}\cmidrule(lr){5-6}
+Horizon & Large move & \LOB{} & DeepLOB & \LOB{} & DeepLOB\\
+\midrule
+10 s & 5c & 61.2\% & 60.0\% & 0.921 & 0.930\\
+30 s & 10c & 59.4\% & 58.9\% & 0.881 & 0.886\\
+60 s & 15c & 60.0\% & 59.5\% & 0.846 & 0.852\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+Stronger signals are followed by larger moves. The midpoint moved 0.8 cents in the predicted direction on average over 30 seconds, 3.0 cents for the strongest 10\% of signals and 5.1 cents for the strongest 1\%. These figures are before any trading cost.
+
+\LOB{} is slightly better than DeepLOB on every line, but it also sees trades, which DeepLOB does not. The gain therefore cannot be credited to the transformer design.
+
+\subsection{Contribution of the order book}
+
+The order book clearly contributes, but we cannot give it an exact share, because \LOB{} also sees Bitcoin's price, Binance trades and Polymarket trades. We measured its reliance on each input by hiding one at a time and counting how many strong signals remained (Figure~\ref{fig:abl}).
+
+\begin{figure}[htbp]
+\centering
+\begin{tikzpicture}
+\begin{axis}[paper,xbar,width=10.2cm,height=8cm,bar width=6.5pt,xmin=0,xmax=108,y dir=reverse,
+ symbolic y coords={Book beyond best prices,Book history,Book sizes,Bitcoin price context,Binance trades,Polymarket trades},ytick=data,
+ xlabel={Strong signals remaining (\%)},enlarge y limits=0.12,nodes near coords,every node near coord/.append style={font=\scriptsize,/pgf/number format/fixed,/pgf/number format/precision=0},
+ legend style={at={(0.5,1.03)},anchor=south,legend columns=2,/tikz/every even column/.append style={column sep=8pt}},area legend]
+\addplot[fill=lt,draw=none,bar shift=4pt] coordinates {(58.5,Book beyond best prices)(73.4,Book history)(76.1,Book sizes)(80.5,Bitcoin price context)(52.3,Binance trades)(96.4,Polymarket trades)};
+\addplot[fill=ink,draw=none,bar shift=-4pt] coordinates {(45.8,Book beyond best prices)(66.1,Book history)(78.6,Book sizes)(89.2,Bitcoin price context)(92.4,Binance trades)(94.6,Polymarket trades)};
+\legend{Before 14 December,Since 14 December}
+\end{axis}
+\end{tikzpicture}
+\caption{Input-hiding study: share of signals above 0.3 that remain when one input is hidden. A shorter bar means a more important input. Book history is the last ten seconds of snapshots. Before: 24 November, 5 and 11 December (4{,}095 signals). Since: 15, 18 and 21 December (2{,}572 signals).}\label{fig:abl}
+\end{figure}
+
+The balance changed on 14 December. Before then, hiding Binance trades removed about half of the strong signals, more than any other input. Since then it removes 8\%, while hiding the book beyond the best prices removes 54\%.
+
+The pattern is stronger for the minority of signals that disagree with the market, meaning those that favour the side priced below 50 cents. Before 14 December only 12\% of them survived without Binance trades, so they mostly reflected Bitcoin moving first elsewhere. Since then 43\% survive without Binance trades, but only 19\% survive without book depth or without book sizes.
+
+Two results bear on the order book alone, and neither settles the question. DeepLOB predicted direction on the test days without any trade data, although it did see Bitcoin's price. In the pilot, a DeepLOB given only the book and the current price passed the direction test at 10 seconds ($p=0.0001$) but not at 30 seconds ($p=0.19$). We did not train a transformer on the order book alone.
+
+\subsection{Profitability}
+
+The signal is not shown to be profitable over the full test period. \LOB{} beats a random trader who pays the same costs, but its own profit cannot be distinguished from zero (Table~\ref{tab:pnl}).
+
+\begin{table}[htbp]
+\centering\small
+\caption{Simulated trading on the test days. Threshold 0.5, 30-second exit, fee rate 0.07. Profit per share is after fees.}\label{tab:pnl}
+\setlength{\tabcolsep}{5pt}
+\begin{tabular}{llrrrrr}
+\toprule
+& & & & & \multicolumn{2}{c}{$p$-value}\\
+\cmidrule(l){6-7}
+Model & Period (December) & Trades & Net profit & Per share & Random trader & Profit $>0$\\
+\midrule
+\LOB{} & 3 to 23 & 3{,}370 & $+\us345$ & $+0.10$c & 0.0001 & 0.42\\
+\LOB{} & 3 to 13 & 2{,}220 & $+\us3{,}054$ & $+1.38$c & 0.0001 & 0.007\\
+\LOB{} & 14 to 23 & 1{,}150 & $-\us2{,}709$ & $-2.36$c & 0.45 & 0.997\\
+DeepLOB & 3 to 23 & 276 & $-\us324$ & $-1.17$c & 0.09 & 0.75\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+The random trader lost \us14{,}914 on average, because every trade pays the spread and fees. Before fees \LOB{} earned 1.68 cents a share, so costs absorbed almost all of the gross gain. At the 0.05 fee rate now charged, its total rises to about \us1{,}860, with a loss still after 14 December. We did not run the significance test for that total.
+
+The split at 14 December was chosen after seeing the results. The $p$-values for the two sub-periods are therefore descriptive, not confirmatory.
+
+\subsection{The change on 14 December}
+
+\begin{figure}[htbp]
+\centering
+\begin{tikzpicture}
+\begin{axis}[paper,ybar,width=14cm,height=6cm,bar width=6.5pt,date coordinates in=x,xticklabel={\day/\month},
+ xtick={2026-11-19,2026-11-26,2026-12-03,2026-12-14,2026-12-21},ymin=-3.2,ymax=11.5,xmin=2026-11-18,xmax=2026-12-24,
+ ylabel={Edge (cents per share)},axis x line*=bottom,extra y ticks={0},extra y tick style={grid=major,major grid style={black,thin}}]
+\addplot[fill=lt,draw=none,bar shift=0pt] coordinates {(2026-11-19,1.63)(2026-11-20,2.70)(2026-11-21,4.33)(2026-11-22,5.75)(2026-11-23,7.15)(2026-11-24,4.22)(2026-11-25,7.49)(2026-11-26,7.00)(2026-11-27,6.43)(2026-11-28,7.99)(2026-11-29,7.34)(2026-11-30,8.04)(2026-12-01,8.05)(2026-12-02,5.20)(2026-12-03,6.36)(2026-12-04,7.30)(2026-12-05,7.17)(2026-12-06,9.34)(2026-12-07,7.49)(2026-12-08,5.67)(2026-12-09,7.30)(2026-12-10,5.29)(2026-12-11,7.14)(2026-12-12,6.43)(2026-12-13,6.23)};
+\addplot[fill=ink,draw=none,bar shift=0pt] coordinates {(2026-12-14,3.48)(2026-12-15,1.53)(2026-12-16,2.84)(2026-12-17,-1.02)(2026-12-18,0.39)(2026-12-19,-0.44)(2026-12-20,-2.21)(2026-12-21,-1.23)(2026-12-22,1.67)(2026-12-23,0.47)};
+\draw[dashed] (axis cs:2026-12-02 12:00,-3.2)--(axis cs:2026-12-02 12:00,11);
+\node[font=\footnotesize,anchor=east] at (axis cs:2026-12-02 06:00,10.7) {Validation days};
+\node[font=\footnotesize,anchor=west] at (axis cs:2026-12-02 18:00,10.7) {Test days};
+\end{axis}
+\end{tikzpicture}
+\caption{Daily gain from choosing the side with the model instead of a coin flip, 19 November to 23 December 2026 (day/month). The mean is 6.9 cents a share over 3 to 13 December and 0.5 cents from 14 December (dark bars). One training run at threshold 0.45, 30-second exit, fee rate 0.07.}\label{fig:edge}
+\end{figure}
+
+The edge over a random trader collapses on 14 December (Figure~\ref{fig:edge}). The break coincides with a visible change in the market. The average spread fell from 1.5 cents over 3 to 13 December to 1.0 cent afterwards, which is about the smallest price step. Size at the best price roughly doubled, from 778 to 1{,}522 shares. In sampled hours, order book updates also rose from 2.5--2.9 million to 4.7--6.2 million.
+
+Direction prediction weakened as well. Measured from 0.3 seconds after each signal, it is significant for 3 to 13 December ($p=0.0001$) but not for 14 to 23 December ($p=0.18$). We checked for data leaks and feed timing problems and found none. We do not know the cause; faster or better market makers would be consistent with the evidence.
+
+\subsection{Sensitivity to delay}
+
+The early profit was largely a matter of speed (Figure~\ref{fig:delay}). In the first period, profit halves when the delay rises from 0.1 to 0.3 seconds and becomes a loss at one second. In the second period the strategy loses at every delay, so a faster connection alone would not have rescued it.
+
+\begin{figure}[htbp]
+\centering
+\begin{tikzpicture}
+\begin{axis}[paper,width=11cm,height=6.2cm,symbolic x coords={0.1,0.3,1,2,5},xtick=data,xlabel={Order delay (seconds, not to scale)},ylabel={Profit per day (\us)},ymin=-720,ymax=700,
+ enlarge x limits=0.08,legend style={at={(0.98,0.98)},anchor=north east},extra y ticks={0},extra y tick style={grid=major,major grid style={gray,thin}}]
+\addplot[ink,thick,mark=*,mark size=1.8pt] coordinates {(0.1,551.2)(0.3,277.7)(1,-208.8)(2,-425.1)(5,-625.1)};
+\addplot[gray,thick,dashed,mark=square*,mark options={solid},mark size=1.6pt] coordinates {(0.1,-197.7)(0.3,-270.9)(1,-273.1)(2,-273.9)(5,-231.3)};
+\legend{3 to 13 December,14 to 23 December}
+\end{axis}
+\end{tikzpicture}
+\caption{Average profit a day after fees against order delay. Three-run model at threshold 0.5, 30-second exit, fee rate 0.07.}\label{fig:delay}
+\end{figure}
+
+\subsection{Exploratory trading rules}
+
+We then searched for better ways to use the same signal. These studies reuse the test days many times, and one of them compared 1{,}800 exit rules, so they generate hypotheses and prove nothing. Table~\ref{tab:expl} summarises them.
+
+\begin{table}[htbp]
+\centering\small
+\caption{Exploratory studies, fee rate 0.05. The period to 13 December starts on 19 November and so includes the validation days.}\label{tab:expl}
+\renewcommand{\arraystretch}{1.2}
+\begin{tabularx}{\textwidth}{@{}>{\raggedright\arraybackslash}p{4.3cm}L@{}}
+\toprule
+Study & Finding\\
+\midrule
+Holding period & Holding to settlement beat a 30-second exit: \us480 against \us342 a day to 13 December, and \us41 against $-\us230$ after\\
+Stop losses, profit targets & Every level tested earned less than having none\\
+Source of profit & Signals that disagree with the market: \us804 a day to 13 December, and \us34 a day after ($p=0.17$)\\
+Resting orders & Lost in every case, because they tend to fill when the signal is wrong\\
+Mispricing model & Log loss of 0.5487 at best, against 0.5494 for the market price itself\\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+The resting-order result is a case of adverse selection. Before 14 December, disagreeing signals earned \us879 a day when buying at the ask. They lost \us215 a day when bidding, because only 45\% of orders filled and 34\% of those won.
+
+\section{Live paper trading}
+
+\subsection{Setup}
+
+We ran the trained model on live prices for 24 hours, ending on 26 December. Orders were simulated and no real money was used. A Binance price replaced the Chainlink feed, which needs credentials. On two recorded days the signals from the two feeds had correlations of 0.997 and 0.999.
+
+The first 14 trades used earlier rules and lost \us102. The final rule (Table~\ref{tab:rule}) was fixed before the 15th trade, and the results below cover the 102 trades made under it.
+
+\begin{table}[htbp]
+\centering\small
+\caption{Trading rule in the live run.}\label{tab:rule}
+\begin{tabular}{ll}
+\toprule
+Component & Setting\\
+\midrule
+Signal threshold & 0.3 if the side costs under 70c, 0.5 from 70c to 85c, 0.7 above\\
+Position size & About \us40, set from the price at the signal\\
+Exit & Hold until the market settles\\
+Delay and fee rate & 0.3 seconds, 0.05\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsection{Performance}
+
+The run made \us230.83 (Figure~\ref{fig:live}). It won 73 of 102 trades (71.6\%) at an average price of 68.5 cents, against a break-even win rate of 69.5\% including fees. An average win made \us18.70 and an average loss cost \us39.12. The largest fall from a peak was \us169. The first 55 trades made \us280 and the last 47 lost \us49.
+
+\begin{figure}[htbp]
+\centering
+\begin{tikzpicture}
+\begin{axis}[paper,width=12.5cm,height=6cm,xmin=0,xmax=110,ymin=0,ymax=380,xlabel={Trade number},ylabel={Cumulative profit (\us)},xtick={0,20,40,60,80,100}]
+\addplot[ink,thick] table[x expr=\coordindex,y index=0] {
+0
+19.1
+34.9
+45.4
+62.4
+22.2
+31.0
+81.7
+86.4
+93.6
+52.4
+83.1
+29.2
+45.9
+59.4
+75.5
+36.3
+59.2
+76.9
+94.6
+111.0
+70.2
+40.1
+57.5
+74.3
+90.5
+108.6
+134.1
+149.7
+108.0
+116.5
+124.9
+85.4
+104.4
+109.0
+128.3
+146.0
+152.9
+170.8
+187.6
+225.9
+183.0
+206.1
+224.6
+200.8
+217.0
+234.3
+244.3
+251.7
+268.5
+228.6
+271.5
+279.0
+302.8
+261.3
+280.2
+299.3
+287.0
+302.6
+256.3
+268.5
+276.9
+298.3
+304.7
+325.7
+300.8
+319.7
+273.0
+289.8
+319.3
+278.9
+298.6
+257.6
+265.4
+273.8
+302.8
+318.2
+276.5
+233.6
+258.5
+289.2
+248.0
+201.6
+158.8
+193.8
+219.6
+226.9
+254.1
+211.4
+235.3
+248.9
+269.0
+289.9
+312.7
+329.1
+347.7
+319.7
+277.8
+238.2
+259.8
+218.8
+179.1
+230.8
+};
+\draw[dashed,gray] (axis cs:55,0)--(axis cs:55,370);
+\node[font=\footnotesize,anchor=east] at (axis cs:54,14) {First 55 trades: $+\us280$};
+\node[font=\footnotesize,anchor=west] at (axis cs:56,14) {Last 47 trades: $-\us49$};
+\end{axis}
+\end{tikzpicture}
+\caption{Cumulative profit after fees in the live paper run, 25 to 26 December 2026. 102 trades, fee rate 0.05.}\label{fig:live}
+\end{figure}
+
+The model bought the market favourite in 91 of the 102 trades. Those trades made \us59 in total, and the 11 trades against the market made \us172. This agrees with the recorded data, where the profit also came from disagreements, but 11 trades are too few to establish it.
+
+\subsection{Comparison with random favourite buyers}
+
+The live result does not reach our 1\% level (Figure~\ref{fig:null}). The final-two-minutes comparison is the closest match in timing, because 81\% of the model's trades fell in that window and only 7\% in the final minute. There, 28\% of random favourite buyers did at least as well. When they were limited to prices under 85 cents, 46\% did.
+
+\begin{figure}[htbp]
+\centering
+\begin{tikzpicture}
+\begin{groupplot}[group style={group size=2 by 1,horizontal sep=1.1cm},paper,width=7.7cm,height=5.6cm,ybar interval,axis on top,grid=none,xmajorgrids=false,xmin=-850,xmax=900,ymin=0,ymax=17.5,
+ xtick={-800,-400,0,400,800},x tick label as interval=false,xticklabel style={/pgf/number format/1000 sep={}},xlabel={Total profit (\us)},title style={font=\small,yshift=-3pt}]
+\nextgroupplot[title={(a) Final minute},ylabel={Random traders (\%)}]
+\addplot[fill=lt,draw=white] coordinates {(-800,0.1)(-720,0.3)(-640,0.7)(-560,1.4)(-480,2.7)(-400,4.4)(-320,7.0)(-240,10.1)(-160,12.3)(-80,13.7)(0,13.5)(80,11.8)(160,9.0)(240,6.2)(320,3.6)(400,1.9)(480,0.7)(560,0.3)(640,0.1)(720,0)};
+\draw[ink,very thick] (axis cs:231,0)--(axis cs:231,15.6); \node[font=\footnotesize,text=ink,above] at (axis cs:231,15.4) {\LOB{}};
+\node[font=\footnotesize,anchor=west] at (axis cs:440,8) {14\%};
+\nextgroupplot[title={(b) Final two minutes}]
+\addplot[fill=lt,draw=white] coordinates {(-720,0.1)(-640,0.3)(-560,0.7)(-480,1.3)(-400,2.4)(-320,4.1)(-240,6.4)(-160,8.9)(-80,11.1)(0,12.7)(80,12.9)(160,12.3)(240,10.0)(320,7.1)(400,4.7)(480,2.6)(560,1.4)(640,0.6)(720,0.3)(800,0.1)(880,0)};
+\draw[ink,very thick] (axis cs:231,0)--(axis cs:231,15.6); \node[font=\footnotesize,text=ink,above] at (axis cs:231,15.4) {\LOB{}};
+\node[font=\footnotesize,anchor=west] at (axis cs:440,8) {28\%};
+\end{groupplot}
+\end{tikzpicture}
+\caption{Total profit of 50{,}000 random favourite buyers, 102 trades each, in the same live markets. The vertical line marks the model's \us231, and the percentage is the share of random traders who did at least as well. The random traders average $-\us19$ in panel (a), drawn from 108 markets, and \us87 in panel (b), drawn from 207.}\label{fig:null}
+\end{figure}
+
+Profit above zero is not established either ($p=0.20$, with a 95\% range of $-\us323$ to \us768). At the halfway point, when this benchmark was introduced, an earlier version of the test gave 7\%. The same version gives 23\% over the full run, so the evidence weakened as more trades arrived.
+
+\section{AI as a quantitative researcher}\label{sec:ai}
+
+Claude, an AI model from Anthropic, wrote the code, ran the experiments and drafted this paper, under the author's direction. To judge that work we compare it with a similar project the author did by hand: a six-month final-year project at Oxford \citep{sukumar2020}. It asked whether a recurrent neural network could extract trends from daily share prices and trade on them.
+
+This is a comparison of two cases, not an experiment. The markets, years, tools and computing power all differ. The 2020 project was also a student's training, while this one was directed by someone with that training behind them. Table~\ref{tab:ox} sets the two side by side.
+
+\begin{table}[htbp]
+\centering\small
+\caption{The two projects compared.}\label{tab:ox}
+\renewcommand{\arraystretch}{1.2}
+\begin{tabularx}{\textwidth}{@{}>{\raggedright\arraybackslash}p{2.6cm}LL@{}}
+\toprule
+& Oxford project, 2020 & \LOB{}, 2026\\
+\midrule
+Researcher & One student, supervised & AI, directed by the same person\\
+Time & Six months & Under six hours from first request to main test; about 30 hours including the 24-hour live run\\
+Data & Daily share prices; 25{,}000 half-hour bars for nine currency pairs & Tick-level order books and trades, 132 days; 5.46 million training samples a pass\\
+Model & Two-layer LSTM of 64 cells, then portfolio optimisation & Transformer with 1.21 million parameters\\
+Random benchmark & 1{,}000 random traders & Up to 50{,}000 random traders, some buying only the favourite\\
+Trading costs & Ignored, and stated as such & Spread, fee, book depth and delay\\
+Final evaluation & One later period, also used to compare variants & 21 later days, then 24 hours live\\
+Headline result & $+201\%$ over 3{,}000 trading days, Sharpe ratio 0.92, $p=0.0004$ & Direction $p=0.0001$; profit $p=0.42$\\
+Conclusion & Promising, costs still to be tested & Signal found, profit not shown\\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\subsection{Comparability of the results}
+
+On paper the 2020 strategy looks far stronger. Its $p$-value for profit is 0.0004, and an intraday currency version reported 0.0015, whereas \LOB{}'s profit never passed. The tests were not equally hard. The 2020 results leave out trading costs and do not correct for the number of variants compared on the same period. \LOB{} would also have looked profitable without costs: it earned 1.68 cents a share before fees and 0.10 cents after. Costs may matter less to a strategy that holds shares for 30 days, so we cannot say whether the 2020 result would have survived them. Its report names cost testing as future work.
+
+\subsection{Strengths}
+
+The clearest strength was speed. The AI built the data pipeline, order book reconstruction, simulator, two model families and statistical tests in hours, which left time to try many ideas and drop the ones that failed. It fixed three tests before opening the test days, held them to the author's 1\% standard, and charged trading costs from the start. It recorded failures as failures: the pilot, the resting orders, the extra inputs and the mispricing model. When profits stopped on 14 December, it traced the change to the market and ruled out several errors in its own code.
+
+\subsection{Reliance on human direction}
+
+The author chose the market, the DeepLOB starting point, the focus on larger price moves and the move to a transformer. The author also corrected the benchmark. The AI first compared the model with a coin flip; the author pointed out that the model mostly buys the favourite, so the fair opponent is a trader who does the same. That stricter test is the one the live run does not pass.
+
+Speed also made overuse of test data easy. The test days were reused for many follow-up studies, including one with 1{,}800 rules, so they can no longer confirm anything. Finally, two faults in the code for restarting interrupted training were found only when runs broke. One stopped an extra experiment early. They did not affect the main model.
+
+\subsection{Assessment}
+
+In this case the AI was a fast and capable research engineer and a careful tester once the standard was set. It built and tested a larger system in hours than the 2020 project did in six months, with modern tools and far more computing power. It did not find a strategy shown to make money, and the most important corrections to the research design came from the person directing it. The AI helped to write this assessment of itself, so readers should weigh it accordingly.
+
+\section{Discussion and limitations}
+
+The model predicts direction, yet costs absorb almost all of what the prediction is worth. This matches the finding of \citet{briola2024} on shares. The edge may also have been temporary. Until 13 December much of the profit came from reacting to Bitcoin within a second, and that stopped when spreads tightened and more size was displayed. A model trained on the old market may simply be out of date, and only ten test days come from the new one.
+
+The evidence has five main limits.
+
+\paragraph{No order-book-only transformer.} Every main result uses Bitcoin prices and trades as well as the book. The input-hiding study covers three days in each period, hides one input at a time, and measures which signals survive, not accuracy.
+
+\paragraph{Reuse of the test days.} They were opened first for a single training run, at the author's request, and then for the planned three-run test. Later studies reused them many times.
+
+\paragraph{Simulated orders.} Fills assume that all displayed size is available to us, with nobody ahead in the queue. In the live run, positions were sized at the price before it moved, so some cost more than \us40; the largest cost \us76.60.
+
+\paragraph{One live day.} A single day with 102 trades cannot detect a small edge. Its trading rule was chosen on the same recorded days that suggested it.
+
+\paragraph{One asset and one venue.} Nothing here shows that the result carries over to other markets.
+
+\section{Conclusion}
+
+A transformer can infer signal from limit order book data when the book is combined with Bitcoin prices and trades. \LOB{} predicted the direction of Polymarket's five-minute Bitcoin markets better than chance on 21 later days it was not trained on ($p=0.0001$). Hiding inputs shows that the order book contributes, but we have not tested a transformer on the book alone. The signal also weakened sharply after 14 December.
+
+The signal is not shown to make money. After costs the main test made \us345 on 3{,}370 trades ($p=0.42$). The live run made \us231 on 102 trades, which random favourite buyers matched 14\% to 28\% of the time.
+
+As a quantitative researcher, the AI was fast, thorough and honest about failure, and it tested more strictly than the author's 2020 project. It still relied on a person to choose the question and to demand the right benchmark. One project cannot show how AI models perform in general.
+
+Three steps would settle the open points: train the same transformer on the order book alone, retrain on data from after 14 December once enough exists, and repeat the live run with its rule and benchmark fixed in advance over several hundred trades.
+
+\section*{Data, code and use of AI}
+
+The code, trade log and result files are available at \url{https://github.com/sivesh1234/polymarket-systematic}. The comparison in Figure~\ref{fig:null} was run again for this paper and gave identical output. The historical order books are licensed from PMData and cannot be redistributed; the pilot can be repeated with PMData's free sample. Claude wrote the code, ran the analyses, drafted the text and drew the figures. The author set the questions and directed the work. This paper describes research and is not investment advice.
+
+\begin{thebibliography}{11}
+\small
+\bibitem[Bailey et~al.(2015)]{bailey2015} D.~H. Bailey, J.~M. Borwein, M.~L\'opez de Prado and Q.~J. Zhu. The probability of backtest overfitting. SSRN working paper 2326253, 2015. Later in \emph{Journal of Computational Finance}, 20(4), 2017. \url{https://papers.ssrn.com/abstract=2326253}.
+\bibitem[Berti and Kasneci(2025)]{berti2025} L.~Berti and G.~Kasneci. TLOB: A novel transformer model with dual attention for price trend prediction with limit order book data. \emph{arXiv:2502.15757}, 2025.
+\bibitem[Briola et~al.(2024)]{briola2024} A.~Briola, S.~Bartolucci and T.~Aste. Deep limit order book forecasting. \emph{arXiv:2403.09267}, 2024.
+\bibitem[Dai et~al.(2026)]{dai2026} D.~Dai, R.~Jia and S.~Yu. Settlement manipulation in prediction markets. Working paper, 30 June 2026.
+\bibitem[Dubach(2026)]{dubach2026} P.~D. Dubach. The anatomy of a decentralized prediction market: Microstructure evidence from the Polymarket order book. \emph{arXiv:2604.24366}, 2026.
+\bibitem[Qin and Yang(2026)]{qin2026} B.~Qin and R.~Yang. Polymarket-v1 database. \emph{arXiv:2606.04217}, 2026.
+\bibitem[Sukumar(2020)]{sukumar2020} S.~Sukumar. Developing systematic trading strategies using deep learning and modern portfolio theory. Fourth-year project report, University of Oxford, 2020.
+\bibitem[Tsang and Yang(2026)]{tsang2026} K.~P. Tsang and Z.~Yang. The anatomy of Polymarket: Evidence from the 2024 presidential election. \emph{arXiv:2603.03136}, 2026.
+\bibitem[Vaswani et~al.(2017)]{vaswani2017} A.~Vaswani, N.~Shazeer, N.~Parmar, J.~Uszkoreit, L.~Jones, A.~N. Gomez, {\L}.~Kaiser and I.~Polosukhin. Attention is all you need. \emph{arXiv:1706.03762}, 2017.
+\bibitem[Wallbridge(2020)]{wallbridge2020} J.~Wallbridge. Transformers for limit order books. \emph{arXiv:2003.00130}, 2020.
+\bibitem[Zhang et~al.(2018)]{zhang2018} Z.~Zhang, S.~Zohren and S.~Roberts. DeepLOB: Deep convolutional neural networks for limit order books. \emph{arXiv:1808.03668}, 2018. Later in \emph{IEEE Transactions on Signal Processing}, 67(11), 2019.
+\end{thebibliography}
+
+\end{document}
