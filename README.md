@@ -1,5 +1,7 @@
 # LOBformer: a transformer that reads Polymarket's order book
 
+**[Read the full paper (PDF, 12 pages)](docs/LOBformer.pdf)**
+
 **This project asks two questions:**
 
 1. Can a transformer infer any signal from limit order book data?
@@ -91,6 +93,7 @@ The author's final-year report at Oxford, dated 2020, asked a similar question o
 | [`live/`](live/README.md) | The paper trader, its web pages and the exact strategy |
 | [`research/`](research/README.md) | Every study, result and chart, including the ideas that failed |
 | `pmlob/` | Shared code: data, model, training, significance tests |
+| [`docs/LOBformer.pdf`](docs/LOBformer.pdf) | The research paper; its LaTeX source is in [`docs/paper/`](docs/paper/lobformer.tex) |
 | [`docs/SETUP.md`](docs/SETUP.md) | Code map and how to run it |
 
 **Data.** Order books come from [PMData](https://pmdata.dev) (its [free sample](https://huggingface.co/datasets/mileswangs/polymarket-btc-updown-5m-orderbook-tick-data) is CC BY 4.0)
