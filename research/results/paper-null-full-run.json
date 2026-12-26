@@ -1,0 +1,79 @@
+{
+ "full: final minute": {
+  "model": 230.83,
+  "trades": 102,
+  "tradable_markets": 108,
+  "random_mean": -19.5,
+  "p_with_repeats": 0.1381,
+  "p_each_market_once": 0.0349
+ },
+ "full: final two minutes": {
+  "model": 230.83,
+  "trades": 102,
+  "tradable_markets": 207,
+  "random_mean": 87.0,
+  "p_with_repeats": 0.27928,
+  "p_each_market_once": 0.22966
+ },
+ "full: final two minutes, under 85c": {
+  "model": 230.83,
+  "trades": 102,
+  "tradable_markets": 158,
+  "random_mean": 194.1,
+  "p_with_repeats": 0.46108,
+  "p_each_market_once": 0.43522
+ },
+ "first55: final minute": {
+  "model": 280.2,
+  "trades": 55,
+  "tradable_markets": 56,
+  "random_mean": 11.1,
+  "p_with_repeats": 0.0419,
+  "p_each_market_once": 0.00086
+ },
+ "first55: final two minutes": {
+  "model": 280.2,
+  "trades": 55,
+  "tradable_markets": 108,
+  "random_mean": 60.5,
+  "p_with_repeats": 0.11106,
+  "p_each_market_once": 0.06056
+ },
+ "first55: final two minutes, under 85c": {
+  "model": 280.2,
+  "trades": 55,
+  "tradable_markets": 88,
+  "random_mean": 113.4,
+  "p_with_repeats": 0.23002,
+  "p_each_market_once": 0.15976
+ },
+ "last47: final minute": {
+  "model": -49.37,
+  "trades": 47,
+  "tradable_markets": 52,
+  "random_mean": -30.2,
+  "p_with_repeats": 0.5581,
+  "p_each_market_once": 0.574
+ },
+ "last47: final two minutes": {
+  "model": -49.37,
+  "trades": 47,
+  "tradable_markets": 99,
+  "random_mean": 29.2,
+  "p_with_repeats": 0.69502,
+  "p_each_market_once": 0.73368
+ },
+ "last47: final two minutes, under 85c": {
+  "model": -49.37,
+  "trades": 47,
+  "tradable_markets": 70,
+  "random_mean": 79.5,
+  "p_with_repeats": 0.73332,
+  "p_each_market_once": 0.7999
+ },
+ "profit above zero (bootstrap of the trades)": {
+  "p": 0.20222,
+  "low": -323,
+  "high": 768
+ }
+}

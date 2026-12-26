@@ -76,6 +76,7 @@ Test days 3 to 23 December were looked at many times, so everything below is exp
 | Which inputs drive those signals? | Binance before 14 Dec, order book depth since | `results/ablation.json` |
 | Can a model find where the price itself is wrong? | No. It scores level with the market price (0.5487 against 0.5494) | `pmlob/lean.py`, `results/lean-validation.json`, `charts/lean_resting_orders.png` |
 | Do resting orders work instead of paying the price? | No, in every case. They fill when the signal is wrong and miss when it is right | `pmlob/resting.py`, `results/rest-study.json`, `charts/resting_vs_taking.png` |
-| Is the live paper book significant? | Not yet: about 7% against a random favourite buyer on real data | `charts/paper_book_significance.png`, `charts/paper_vs_random_favourite.png` |
+| Is the live paper book significant at the halfway look (55 trades)? | Not yet: about 7% against a random favourite buyer on real data | `charts/paper_book_significance.png`, `charts/paper_vs_random_favourite.png` |
+| And over the full 24 hours (102 trades)? | No. Random does as well 14% (final minute) to 28% (final two minutes) of the time; the halfway method gives 23% | `paper_null.py`, `results/paper-null-full-run.json`, `charts/paper_vs_random_favourite_full_run.png`, `charts/paper_running_profit.png` |
 
 Charts explaining the model and data: `charts/labels.png`, `charts/model_inputs.png`, `charts/data_split.png`, `charts/regime_change_14_dec.png`.
