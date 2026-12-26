@@ -1,0 +1,16 @@
+\begin{tikzpicture}[font=\footnotesize,>={Stealth[length=2mm]},
+ b/.style={draw=black!35,rounded corners=2pt,align=center,text width=5.9cm,minimum height=.95cm,inner sep=3pt},
+ d/.style={b,draw=acc,fill=acc!12},l/.style={b,draw=ink,fill=ink!10}]
+\foreach \x/\t in {0/{DeepLOB (2018)},7.1/{LOBformer}} \node[font=\small\bfseries] at (\x,.85) {\t};
+\node[b] (a1) at (0,0) {\textbf{Order book, last 100 updates}\\40 values each};
+\node[d] (a2) at (0,-1.35) {\textbf{Convolutions}\\blend neighbouring price levels};
+\node[d] (a3) at (0,-2.7) {\textbf{Inception block}\\patterns of several lengths};
+\node[d] (a4) at (0,-4.05) {\textbf{LSTM}\\reads the past one step at a time};
+\node[b] (a5) at (0,-5.4) {\textbf{Fall, flat or rise}\\of the next price move};
+\node[b] (c1) at (7.1,0) {\textbf{Order book and trades, 10 seconds}\\45 values each, plus context};
+\node[l] (c2) at (7.1,-1.35) {\textbf{Linear embedding}\\whole snapshot to one token};
+\node[l] (c3) at (7.1,-2.7) {\textbf{Learned position}\\marks when each snapshot was taken};
+\node[l] (c4) at (7.1,-4.05) {\textbf{Six transformer layers}\\every moment sees every other};
+\node[b] (c5) at (7.1,-5.4) {\textbf{Fall, no large move or rise}\\at three horizons at once};
+\foreach \s in {a,c} \foreach \i/\j in {1/2,2/3,3/4,4/5} \draw[->] (\s\i)--(\s\j);
+\end{tikzpicture}

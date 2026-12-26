@@ -1,0 +1,13 @@
+\begin{tikzpicture}
+\begin{groupplot}[group style={group size=1 by 2,vertical sep=1.35cm},paper,width=13.2cm,height=5cm,ybar interval,grid=none,xmajorgrids=false,axis on top,
+ xmin=-900,xmax=1000,ymin=0,ymax=9,axis y line=none,axis x line*=bottom,xtick={-750,-500,-250,0,250,500,750},x tick label as interval=false,title style={font=\small,yshift=-2pt}]
+\nextgroupplot[title={(a) Buying the favourite in the final minute: 14\% of random traders do as well}]
+\addplot[fill=lt,draw=white] coordinates {(-900,0.006)(-860,0.016)(-820,0.046)(-780,0.048)(-740,0.096)(-700,0.160)(-660,0.220)(-620,0.326)(-580,0.458)(-540,0.672)(-500,0.978)(-460,1.332)(-420,1.830)(-380,2.126)(-340,2.768)(-300,3.536)(-260,4.252)(-220,5.108)(-180,5.680)(-140,6.142)(-100,6.540)(-60,6.778)(-20,6.974)(20,6.934)(60,6.322)(100,6.064)(140,5.180)(180,4.558)(220,3.664)(260,3.140)(300,2.494)(340,1.764)(380,1.362)(420,0.928)(460,0.572)(500,0.338)(540,0.248)(580,0.190)(620,0.070)(660,0.038)(700,0.016)(740,0.008)(780,0.002)(820,0.004)(860,0.000)(900,0.000)(940,0.000)(980,0.000)};
+\draw[black!65,dashed,thick] (axis cs:-19.5,0)--(axis cs:-19.5,8.2);\node[anchor=south east,xshift=-3pt,font=\footnotesize,text=black!65,inner sep=2pt] at (axis cs:-19.5,7.75) {Random mean $-\us19$};
+\draw[ink,ultra thick] (axis cs:230.8,0)--(axis cs:230.8,8.2);\node[anchor=south west,font=\footnotesize,inner sep=2pt] at (axis cs:236.8,7.75) {\textbf{LOBformer} $+\us231$};
+\nextgroupplot[title={(b) Buying the favourite in the final two minutes: 28\% of random traders do as well},xlabel={Total profit over 102 trades (\us)}]
+\addplot[fill=lt,draw=white] coordinates {(-900,0.008)(-860,0.004)(-820,0.024)(-780,0.018)(-740,0.040)(-700,0.048)(-660,0.102)(-620,0.138)(-580,0.212)(-540,0.338)(-500,0.430)(-460,0.660)(-420,0.882)(-380,1.206)(-340,1.652)(-300,1.996)(-260,2.710)(-220,3.104)(-180,3.856)(-140,4.426)(-100,4.916)(-60,5.636)(-20,6.024)(20,6.366)(60,6.616)(100,6.486)(140,6.432)(180,6.208)(220,5.630)(260,4.894)(300,4.334)(340,3.494)(380,2.832)(420,2.388)(460,1.790)(500,1.244)(540,1.038)(580,0.636)(620,0.454)(660,0.270)(700,0.184)(740,0.134)(780,0.062)(820,0.040)(860,0.020)(900,0.008)(940,0.000)(980,0.000)};
+\draw[black!65,dashed,thick] (axis cs:87.0,0)--(axis cs:87.0,8.2);\node[anchor=south east,xshift=-3pt,font=\footnotesize,text=black!65,inner sep=2pt] at (axis cs:87.0,7.75) {Random mean $+\us87$};
+\draw[ink,ultra thick] (axis cs:230.8,0)--(axis cs:230.8,8.2);\node[anchor=south west,font=\footnotesize,inner sep=2pt] at (axis cs:236.8,7.75) {\textbf{LOBformer} $+\us231$};
+\end{groupplot}
+\end{tikzpicture}
