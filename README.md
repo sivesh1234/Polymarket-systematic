@@ -1,11 +1,17 @@
 # LOBformer: a transformer that reads Polymarket's order book
 
-Polymarket runs a new market every five minutes on one question: will Bitcoin end higher or lower than it started?
-This project trains LOBformer, a small transformer inspired by [DeepLOB](https://arxiv.org/abs/1808.03668), to spot when the price of "Up" is about to jump,
-then paper trades that signal on live prices.
+**The question: can a transformer infer any signal from limit order book data?**
 
-> **Result: +$231 on 102 paper trades in 24 hours, but not proven.** Random traders did as well 14% to 28% of the time, against a
-> pass mark of 1%. No real orders were ever sent. This is research, not financial advice.
+We tested it on Polymarket, which runs a new market every five minutes on whether Bitcoin will end higher or lower than it started.
+LOBformer is a small transformer inspired by [DeepLOB](https://arxiv.org/abs/1808.03668). It tries to spot when the price of "Up" is about to jump.
+
+> **The answer so far: yes, there is a signal, but we have not shown it makes money.**
+>
+> - **Signal:** on 21 unseen days it predicted the direction of 30-second moves better than chance (p = 0.0001). When the price did move by more than 10c, it leaned the right way 59% of the time. That signal was strong up to 13 December and no longer clear afterwards.
+> - **Money:** in 24 hours of paper trading it made +$231 on 102 trades. Random traders did as well 14% to 28% of the time, against a pass mark of 1%.
+> - **Not from the book alone:** the model also sees Bitcoin's price and recent trades, and part of the signal came from Binance moving first.
+>
+> No real orders were ever sent. This is research, not financial advice.
 
 ## How the model works
 
