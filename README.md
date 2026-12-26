@@ -1,6 +1,6 @@
 # LOBformer: a transformer that reads Polymarket's order book
 
-**[Read the full paper (PDF, 12 pages)](docs/LOBformer.pdf)**
+**[Read the full paper (PDF, 14 pages)](docs/LOBformer.pdf)**
 
 **This project asks two questions:**
 
