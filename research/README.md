@@ -78,5 +78,10 @@ Test days 3 to 23 December were looked at many times, so everything below is exp
 | Do resting orders work instead of paying the price? | No, in every case. They fill when the signal is wrong and miss when it is right | `pmlob/resting.py`, `results/rest-study.json`, `charts/resting_vs_taking.png` |
 | Is the live paper book significant at the halfway look (55 trades)? | Not yet: about 7% against a random favourite buyer on real data | `charts/paper_book_significance.png`, `charts/paper_vs_random_favourite.png` |
 | And over the full 24 hours (102 trades)? | No. Random does as well 14% (final minute) to 28% (final two minutes) of the time; the halfway method gives 23% | `paper_null.py`, `results/paper-null-full-run.json`, `charts/paper_vs_random_favourite_full_run.png`, `charts/paper_running_profit.png` |
+| Is the profit before NEX (14 Dec) significant? | Yes at the fee charged (0.05): 11 of 11 days up, p = 0.006 after correcting for 12 looks. Not at 0.07 (0.02 corrected) | `results/exit-study.json` (`base`), `results/delay-test.json`, `charts/nex_profit_by_day.png` |
+| Did the market get faster? | Yes. 0.6 s after a Bitcoin move Polymarket had made 39% of its own move before NEX and 99% after | `baselines.py`, `results/baselines.json` (`speed`), `charts/nex_reaction_speed.png` |
+| Do momentum, mean reversion or regression do as well? | Following Bitcoin's last second beat the model before NEX (+$3,451 against +$987 over 10 to 13 Dec). The others lost. All lose after NEX | `baselines_data.py`, `baselines.py`, `results/baselines.json` |
+
+The last three were added on 30 December. To rerun them: `baselines_data.py outcomes`, then `baselines_data.py day` for each day (about 160 GB of downloads in total), `baselines.py tables`, `baselines.py run` and `nex_charts.py`.
 
 Charts explaining the model and data: `charts/labels.png`, `charts/model_inputs.png`, `charts/data_split.png`, `charts/regime_change_14_dec.png`.

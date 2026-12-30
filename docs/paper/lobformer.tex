@@ -26,14 +26,14 @@
 
 \title{\textbf{LOBformer: Predicting and Trading\\Five-Minute Bitcoin Prediction Markets\\from the Limit Order Book}}
 \author{Sivesh Sukumar}
-\date{26 December 2026}
+\date{26 December 2026; revised 30 December 2026}
 
 \renewcommand{\topfraction}{0.9}\renewcommand{\bottomfraction}{0.6}\renewcommand{\textfraction}{0.07}\renewcommand{\floatpagefraction}{0.85}
 \begin{document}
 \maketitle
 
 \begin{abstract}
-\noindent We ask whether a transformer can infer any signal from limit order book data, and separately whether such a signal can be traded at a profit. Our setting is Polymarket's five-minute Bitcoin markets. The model, \LOB{}, has 1.2 million parameters and reads ten seconds of the ten-level order book together with Bitcoin prices and recent trades. It is trained on 97 days of tick data, selected on 14 and tested on the following 21. The model predicts direction better than chance ($p=0.0001$) and is right on 59\% of large 30-second moves. Profit is not established: simulated trading earns \us345 after fees over 3{,}370 trades ($p=0.42$). Performance breaks on 14 December 2026, when the spread narrows towards one cent; the strategy earns \us3{,}054 before that date and loses \us2{,}709 after it. In a 24-hour live paper-trading run, a revised rule earns \us231 on 102 trades, a result matched by 14\% to 28\% of traders who buy the market favourite at random times. We have not isolated the contribution of the order book from that of Bitcoin prices and trades. Because an AI model carried out the research under the author's direction, we also compare it with a six-month university project by the same author. The AI reached its main test in under six hours and tested more strictly, but relied on a person to choose the question and to insist on a fair benchmark.
+\noindent We ask whether a transformer can infer any signal from limit order book data, and separately whether such a signal can be traded at a profit. Our setting is Polymarket's five-minute Bitcoin markets. The model, \LOB{}, has 1.2 million parameters and reads ten seconds of the ten-level order book together with Bitcoin prices and recent trades. It is trained on 97 days of tick data, selected on 14 and tested on the following 21. It predicts direction better than chance ($p=0.0001$) and is right on 59\% of large 30-second moves. On 14 December 2026, inside the test period, Polymarket replaced its matching engine with a much faster one, NEX. In the 11 test days before the switch, a rule fixed in advance earns \us3{,}054 after fees in simulation, or \us4{,}156 at the fee the market actually charged, with a profit on every day. In the ten days from the switch it loses \us2{,}709. The evidence points to latency: after a sharp Bitcoin move on Binance, Polymarket had made 39\% of its adjustment by the time our order arrived before NEX, and 99\% after it. We compare the signal with momentum, mean reversion and regression. The model has the highest directional accuracy, but before NEX a one-line rule that follows Bitcoin's last second earned more on the four days we could test. No method is profitable after NEX. All profits are simulated, and the old engine may have been too slow to deliver them. Because an AI model carried out the research under the author's direction, we also compare it with a six-month university project by the same author.
 \end{abstract}
 
 \section{Introduction}
@@ -47,7 +47,7 @@ Deep learning models of limit order books have mostly been developed on equities
 \item How good are AI models at quantitative trading research, compared with a six-month university project by the author?
 \end{enumerate}
 
-We make five contributions. First, we introduce \LOB{}, a small transformer that combines order book, trade and Bitcoin price data. Second, we evaluate it in a simulation in which every order walks the displayed book, pays the taker fee and arrives after a delay. Third, we document a dated change in the market: most of the measured edge disappears on 14 December 2026, when spreads and quoting activity change sharply. Fourth, we report a 24-hour live paper-trading run against random traders who buy the favourite in the same markets. Fifth, we present a case study of AI-led research, including where the AI needed correcting. We also report what failed, because several of the negative results narrow down where any remaining edge could be.
+We make six contributions. First, we introduce \LOB{}, a small transformer that combines order book, trade and Bitcoin price data. Second, we evaluate it in a simulation in which every order walks the displayed book, pays the taker fee and arrives after a delay. Third, we use a dated change in market structure, the launch of the NEX matching engine on 14 December 2026, to show that the edge was significant before it, gone after it, and tied to speed. Fourth, we compare the signal with momentum, mean reversion and regression in the same simulator. Fifth, we report a 24-hour live paper-trading run against random traders who buy the favourite in the same markets. Sixth, we present a case study of AI-led research, including where the AI needed correcting. We also report what failed, because several of the negative results narrow down where any remaining edge could be.
 
 \section{Related work}
 
@@ -67,11 +67,17 @@ Up wins if the 60-second average Bitcoin price at the end of the interval is at 
 \begin{equation}
   f(P) = r\,P\,(1-P),
 \end{equation}
-which is largest when the outcome is most uncertain. Our main backtest assumes $r=0.07$. The live markets charged $r=0.05$, and we state which rate each result uses.
+which is largest when the outcome is most uncertain. Our main backtest assumes $r=0.07$. Polymarket's public market records show that these markets charged $r=0.01$ until 20 November 2026 and $r=0.05$ since, so the main backtest overstates costs on every test day. We state which rate each result uses.
+
+\subsection{The NEX matching engine}\label{sec:nex}
+
+Polymarket switched to a new matching engine, NEX, on 14 December 2026. Trading paused at 06:00 UTC for about two hours \citep{launchpoly2026}. In Polymarket's own sandbox tests, the slowest 1\% of new orders took 1.39 seconds or more on the old engine and 6.8 milliseconds or more on NEX. For cancellations the figures were 716 and 3.9 milliseconds \citep{financemagnates2026}. Crypto markets also hold back orders that take liquidity, by 150 milliseconds at launch and 100 milliseconds from 18 December. We call the test days up to 13 December ``before NEX'' and those from 14 December ``after NEX''. The first six hours of 14 December still ran on the old engine and count as after.
 
 \subsection{Sources}
 
 Historical order book, trade and Chainlink data come from PMData's tick archive. Binance BTCUSDT trades come from the exchange's public files. We rebuild the ten best price levels on each side every 100 milliseconds, using only messages the recorder had received by that moment. Binance trades enter the inputs 0.3 seconds after their exchange time, to allow for transmission.
+
+The comparison with simple methods (Section~\ref{sec:base}) and the reaction-speed measurement (Section~\ref{sec:speed}) use a second, public-domain recording of the same markets,\footnote{\url{https://huggingface.co/datasets/Fahri-5/updown-5m-polymarket-raw} (CC0)} because we could not reach the licensed archive when we ran them. It covers 17 October to 8 November and from midday on 10 December. We place its messages at the exchange's own timestamps, because the recorder fell behind after NEX, by up to several seconds. The best prices in the rebuilt books match the feed's on more than 99.8\% of updates, except on 14 and 15 December (97\% to 99\%).
 
 \subsection{Sample split}
 
@@ -218,7 +224,7 @@ Stronger signals are followed by larger moves. The midpoint moved 0.8 cents in t
 
 \LOB{} is slightly better than DeepLOB on every line, but it also sees trades, which DeepLOB does not. The gain therefore cannot be credited to the transformer design.
 
-\subsection{Contribution of the order book}
+\subsection{Contribution of the order book}\label{sec:book}
 
 The order book clearly contributes, but we cannot give it an exact share, because \LOB{} also sees Bitcoin's price, Binance trades and Polymarket trades. We measured its reliance on each input by hiding one at a time and counting how many strong signals remained (Figure~\ref{fig:abl}).
 
@@ -245,7 +251,7 @@ Two results bear on the order book alone, and neither settles the question. Deep
 
 \subsection{Profitability}
 
-The signal is not shown to be profitable over the full test period. \LOB{} beats a random trader who pays the same costs, but its own profit cannot be distinguished from zero (Table~\ref{tab:pnl}).
+The result depends on which side of NEX the trades fall (Table~\ref{tab:pnl}, Figure~\ref{fig:nexpnl}). Before NEX \LOB{} is profitable. After it, the strategy loses money and no longer beats a random trader. Over the two periods together, its profit cannot be distinguished from zero.
 
 \begin{table}[htbp]
 \centering\small
@@ -258,18 +264,50 @@ The signal is not shown to be profitable over the full test period. \LOB{} beats
 Model & Period (December) & Trades & Net profit & Per share & Random trader & Profit $>0$\\
 \midrule
 \LOB{} & 3 to 23 & 3{,}370 & $+\us345$ & $+0.10$c & 0.0001 & 0.42\\
-\LOB{} & 3 to 13 & 2{,}220 & $+\us3{,}054$ & $+1.38$c & 0.0001 & 0.007\\
-\LOB{} & 14 to 23 & 1{,}150 & $-\us2{,}709$ & $-2.36$c & 0.45 & 0.997\\
+\LOB{} & 3 to 13, before NEX & 2{,}220 & $+\us3{,}054$ & $+1.38$c & 0.0001 & 0.007\\
+\LOB{} & 14 to 23, after NEX & 1{,}150 & $-\us2{,}709$ & $-2.36$c & 0.45 & 0.997\\
 DeepLOB & 3 to 23 & 276 & $-\us324$ & $-1.17$c & 0.09 & 0.75\\
 \bottomrule
 \end{tabular}
 \end{table}
 
-The random trader lost \us14{,}914 on average, because every trade pays the spread and fees. Before fees \LOB{} earned 1.68 cents a share, so costs absorbed almost all of the gross gain. At the 0.05 fee rate now charged, its total rises to about \us1{,}860, with a loss still after 14 December. We did not run the significance test for that total.
+\begin{figure}[htbp]
+\centering
+\input{figures/nexpnl}
+\caption{\LOB{}'s simulated profit on each test day, December 2026 (day/month). Same rule on every day: threshold 0.5, 30-second exit, 0.3-second delay, fee rate 0.07. At the 0.05 rate the market charged, all 11 days before NEX are profitable.}\label{fig:nexpnl}
+\end{figure}
 
-The split at 14 December was chosen after seeing the results. The $p$-values for the two sub-periods are therefore descriptive, not confirmatory.
+Over the full period the random trader lost \us14{,}914 on average, because every trade pays the spread and fees. Before fees \LOB{} earned 1.68 cents a share, so costs absorbed almost all of the gross gain.
 
-\subsection{The change on 14 December}
+\subsection{Significance of the profit before NEX}\label{sec:sig}
+
+We first split the test days at 14 December because the results changed there, before we knew the cause. A split chosen that way proves little. The launch of NEX is a public event with its own date, which removes the choice of date, but not the fact that we looked at the same days several times. We therefore correct for the number of looks by multiplying each $p$-value by it (the Bonferroni correction). Table~\ref{tab:sig} gives three results.
+
+\begin{table}[htbp]
+\centering\small
+\caption{Is the profit before NEX significant at 1\%? Corrected values multiply by the number of attempts and are upper bounds.}\label{tab:sig}
+\renewcommand{\arraystretch}{1.2}
+\setlength{\tabcolsep}{4pt}
+\begin{tabularx}{\textwidth}{@{}Lrrlrrl@{}}
+\toprule
+Rule and fee rate & Profit a day & Days up & $p$ & Attempts & Corrected & At 1\%\\
+\midrule
+Main rule, 3 to 13 Dec, 0.07 & \us278 & 9 of 11 & 0.0067 & 3 & 0.020 & No\\
+Main rule, 3 to 13 Dec, 0.05 & \us378 & 11 of 11 & 0.0005 & 12 & 0.006 & Yes\\
+Signals against the market, 19 Nov to 13 Dec, 0.05 & \us804 & 24 of 25 & $8\times10^{-7}$ & 1{,}900 & 0.0015 & Yes\\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+The first two rows use the main rule, whose threshold was fixed on the validation days. At the assumed fee of 0.07 its profit passes 1\% on its own ($p=0.0067$, from resampling whole markets) but not after correcting for the three periods we examined. At the fee the market charged, it earned \us4{,}156 and made money on all 11 days, before losing \us2{,}296 after NEX. If each day were equally likely to be up or down, that would happen once in 2{,}048 times. It passes after correcting for 12 looks: three periods, two fee rates and two versions of the model.
+
+The third row trades only when the signal disagrees with the market, at a threshold of 0.3. We found this rule by studying these same days, so it needs a far larger correction. We count 1{,}900 attempts, for the 1{,}800 exit rules and about 100 other variants tried. It still passes, but it is an exploratory result: 14 of its 25 days are the validation days that chose the model's stopping point.
+
+Before NEX the model also beat buying the market favourite at the same moments, by \us711 a day ($p=0.0001$, fee rate 0.07).
+
+These are simulated profits. They assume that an order reaches the book 0.3 seconds after the signal, while Polymarket's own tests suggest that the old engine sometimes took over a second (Section~\ref{sec:nex}). At a one-second delay the main rule loses \us209 a day before NEX (Figure~\ref{fig:delay}). The mispricing was real and statistically significant; whether a trader could have captured it is not shown.
+
+\subsection{What changed with NEX}
 
 \begin{figure}[htbp]
 \centering
@@ -287,13 +325,19 @@ The split at 14 December was chosen after seeing the results. The $p$-values for
 \caption{Daily gain from choosing the side with the model instead of a coin flip, 19 November to 23 December 2026 (day/month). The mean is 6.9 cents a share over 3 to 13 December and 0.5 cents from 14 December (dark bars). One training run at threshold 0.45, 30-second exit, fee rate 0.07.}\label{fig:edge}
 \end{figure}
 
-The edge over a random trader collapses on 14 December (Figure~\ref{fig:edge}). The break coincides with a visible change in the market. The average spread fell from 1.5 cents over 3 to 13 December to 1.0 cent afterwards, which is about the smallest price step. Size at the best price roughly doubled, from 778 to 1{,}522 shares. In sampled hours, order book updates also rose from 2.5--2.9 million to 4.7--6.2 million.
+The edge over a random trader collapses on 14 December, the day NEX went live (Figure~\ref{fig:edge}). The market changed visibly at the same time. The average spread fell from 1.5 cents over 3 to 13 December to 1.0 cent afterwards, which is about the smallest price step. Size at the best price roughly doubled, from 778 to 1{,}522 shares. In sampled hours, order book updates also rose from 2.5--2.9 million to 4.7--6.2 million.
 
-Direction prediction weakened as well. Measured from 0.3 seconds after each signal, it is significant for 3 to 13 December ($p=0.0001$) but not for 14 to 23 December ($p=0.18$). We checked for data leaks and feed timing problems and found none. We do not know the cause; faster or better market makers would be consistent with the evidence.
+Direction prediction weakened as well. Measured from 0.3 seconds after each signal, it is significant for 3 to 13 December ($p=0.0001$) but not for 14 to 23 December ($p=0.18$). We checked for data leaks and feed timing problems and found none.
 
-\subsection{Sensitivity to delay}
+The edge was not constant before NEX either. It rose from about 2 to 7 cents between 19 and 23 November, just as the taker fee rose from 0.01 to 0.05. We have not tested whether the two are linked.
 
-The early profit was largely a matter of speed (Figure~\ref{fig:delay}). In the first period, profit halves when the delay rises from 0.1 to 0.3 seconds and becomes a loss at one second. In the second period the strategy loses at every delay, so a faster connection alone would not have rescued it.
+\subsection{Latency as the source of the edge}\label{sec:speed}
+
+Three measurements suggest that the edge was a reaction to Bitcoin moving first, and that it was lost because the market caught up.
+
+\paragraph{Order delay.} The profit before NEX was largely a matter of speed (Figure~\ref{fig:delay}). In the first period, profit halves when the delay rises from 0.1 to 0.3 seconds and becomes a loss at one second. After NEX the strategy loses at every delay we tested, including 0.1 seconds.
+
+\paragraph{Inputs.} Before NEX, only 12\% of the signals that disagreed with the market survived without Binance trades (Section~\ref{sec:book}). Those signals were the most profitable.
 
 \begin{figure}[htbp]
 \centering
@@ -308,9 +352,60 @@ The early profit was largely a matter of speed (Figure~\ref{fig:delay}). In the 
 \caption{Average profit a day after fees against order delay. Three-run model at threshold 0.5, 30-second exit, fee rate 0.07.}\label{fig:delay}
 \end{figure}
 
+\paragraph{Reaction speed.} We also measured the market directly. We took every half-second move of at least one basis point (0.01\%) in Bitcoin's price on Binance, at most one every five seconds per market, and followed the Up price around it (Figure~\ref{fig:speed}). Our order arrives 0.6 seconds after such a move: 0.3 seconds for the news to reach us and 0.3 for the order to reach the book. Before NEX, Polymarket had made 39\% of its five-second move by then. After NEX it had made 99\%.
+
+\begin{figure}[htbp]
+\centering
+\input{figures/speed}
+\caption{How quickly the Up price follows a sharp Bitcoin move, as a share of its move after five seconds. Zero is the end of the half-second Bitcoin move, by Binance's clock; Polymarket prices use its exchange's clock. Before NEX: 10 to 13 December, 10{,}251 moves. After: 14 to 23 December, 34{,}959 moves. Public recording.}\label{fig:speed}
+\end{figure}
+
+Together these results support latency as the main reason the edge disappeared: what the model knew was in the price before its order could arrive. They do not prove that NEX caused it, because spreads, displayed size and quoting activity changed on the same day. Reaction speed also varied under the old engine. From 17 October to 8 November the market had made 77\% of its move by 0.6 seconds, so the days just before NEX were unusually slow.
+
+\subsection{Comparison with simple methods}\label{sec:base}
+
+Does the signal need a transformer? We ran six simple methods through the same simulator, with the same delay, position size, 30-second exit and fees:
+\begin{itemize}\itemsep0pt
+\item \emph{Momentum} buys in the direction of the last move, either in the share price or in Bitcoin on Binance. \emph{Mean reversion} does the opposite. The move is measured over 1, 2, 5, 10, 30 or 60 seconds.
+\item \emph{Linear regression} predicts the 30-second price change, and \emph{logistic regression} predicts \LOB{}'s own label. Both use 28 inputs: all of these moves, order book imbalance, recent trades and the model's context values.
+\end{itemize}
+The regressions were fitted on 17 October to 1 November. Each method's lookback and threshold were those with the highest profit on 2 to 8 November among settings with at least 100 trades. We fixed this procedure before seeing any method's December result.
+
+\begin{table}[htbp]
+\centering\small
+\caption{\LOB{} and simple methods before and after NEX. Fee rate 0.07, 0.3-second delay, 30-second exit, 100 shares. Before: 10 to 13 December. After: 14 to 23 December. Accuracy counts samples followed by a move of more than 10 cents in 30 seconds.}\label{tab:base}
+\setlength{\tabcolsep}{4.5pt}
+\begin{tabular}{@{}lrrrrrrr@{}}
+\toprule
+& \multicolumn{4}{c}{Before NEX} & \multicolumn{3}{c}{After NEX}\\
+\cmidrule(lr){2-5}\cmidrule(l){6-8}
+Method & Accuracy & Trades & Profit & Per share & Trades & Profit & Per share\\
+\midrule
+\LOB{} & 60.9\%$^{*}$ & 926 & $+\us987$ & $+1.07$c & 1{,}150 & $-\us2{,}709$ & $-2.36$c\\
+Momentum, Bitcoin & 55.6\% & 665 & $+\us3{,}451$ & $+5.19$c & 2{,}377 & $-\us9{,}386$ & $-3.95$c\\
+Linear regression & 55.8\% & 1{,}551 & $-\us1{,}066$ & $-0.69$c & 1{,}354 & $-\us4{,}509$ & $-3.33$c\\
+Logistic regression & 56.6\% & 878 & $-\us2{,}685$ & $-3.06$c & 1{,}891 & $-\us5{,}949$ & $-3.15$c\\
+Momentum, share price & 53.2\% & 104 & $-\us796$ & $-7.66$c & 291 & $-\us652$ & $-2.24$c\\
+Mean reversion, share price & 48.8\% & 114 & $-\us787$ & $-6.90$c & 343 & $-\us759$ & $-2.21$c\\
+Mean reversion, Bitcoin & 48.6\% & 114 & $-\us1{,}037$ & $-9.09$c & 447 & $-\us1{,}589$ & $-3.55$c\\
+\bottomrule
+\end{tabular}
+
+\smallskip
+\parbox{0.95\textwidth}{\footnotesize $^{*}$ Measured over 3 to 13 December on one sample every 30 seconds. \LOB{}'s trades come from the licensed archive and the others from the public recording, which starts at midday on 10 December, so \LOB{} had about half a day more to trade.}
+\end{table}
+
+\LOB{} has the best directional accuracy (Table~\ref{tab:base}). It does not have the best profit. Before NEX, following Bitcoin's last second earned \us3{,}451 in four days, more than three times as much as \LOB{}, on fewer trades. That profit is significant ($p=0.0001$, or at most 0.0012 after correcting for six methods and two periods), and at a fee rate of 0.05 it remained positive at a one-second delay. The rule trades only when Bitcoin has moved by more than 4.3 basis points in a second, which is when Polymarket lagged most. \LOB{} was trained to predict direction at every moment, not to pick the moments when the price is most out of date.
+
+This changes how the main result should be read. Most of the tradeable edge before NEX was Bitcoin's lead over Polymarket, and a transformer was not needed to find it. Mean reversion failed in both periods, and so did momentum in the share price itself. The regressions beat a coin-flip trader before NEX but did not cover costs. No method was profitable after NEX.
+
+The Bitcoin rule was not reliable before NEX either. On the seven November days used to choose its settings it made only \us564 at a fee rate of 0.05 ($p=0.07$), when Polymarket reacted faster than in December.
+
+We made two checks. Most methods picked the strictest threshold on offer, so we repeated the comparison with stricter ones; Bitcoin momentum still made the most and nothing became profitable after NEX. We also compared the two data sources on a similar Bitcoin rule that trades on two-second moves sampled every 30 seconds. It lost 2.1 cents a share before NEX in the licensed archive and 1.5 to 2.5 cents in the public recording.
+
 \subsection{Exploratory trading rules}
 
-We then searched for better ways to use the same signal. These studies reuse the test days many times, and one of them compared 1{,}800 exit rules, so they generate hypotheses and prove nothing. Table~\ref{tab:expl} summarises them.
+We then searched for better ways to use the same signal. These studies reuse the test days many times, and one of them compared 1{,}800 exit rules, so they mainly generate hypotheses. Table~\ref{tab:expl} summarises them.
 
 \begin{table}[htbp]
 \centering\small
@@ -364,7 +459,7 @@ The run made \us230.83 (Figure~\ref{fig:live}). It won 73 of 102 trades (71.6\%)
 \caption{Cumulative profit after fees in the live paper run, 25 to 26 December 2026, 102 trades, fee rate 0.05. The band covers the middle 90\% of 50{,}000 random traders who buy the favourite in the final two minutes of the same markets.}\label{fig:live}
 \end{figure}
 
-The model bought the market favourite in 91 of the 102 trades. Those trades made \us59 in total, and the 11 trades against the market made \us172. This agrees with the recorded data, where the profit also came from disagreements, but 11 trades are too few to establish it.
+The model bought the market favourite in 91 of the 102 trades. Those trades made \us59 in total, and the 11 trades against the market made \us172. This agrees with the recorded data, where the profit also came from disagreements, but 11 trades are too few to establish it. The whole run took place after NEX.
 
 \subsection{Comparison with random favourite buyers}
 
@@ -399,35 +494,39 @@ Model & Two-layer LSTM of 64 cells, then portfolio optimisation & Transformer wi
 Random benchmark & 1{,}000 random traders & Up to 50{,}000 random traders, some buying only the favourite\\
 Trading costs & Ignored, and stated as such & Spread, fee, book depth and delay\\
 Final evaluation & One later period, also used to compare variants & 21 later days, then 24 hours live\\
-Headline result & $+201\%$ over 3{,}000 trading days, Sharpe ratio 0.92, $p=0.0004$ & Direction $p=0.0001$; profit $p=0.42$\\
-Conclusion & Promising, costs still to be tested & Signal found, profit not shown\\
+Headline result & $+201\%$ over 3{,}000 trading days, Sharpe ratio 0.92, $p=0.0004$ & Direction $p=0.0001$; profit $p=0.006$ before NEX (corrected), $p=0.42$ over the whole test\\
+Conclusion & Promising, costs still to be tested & Signal found, profitable in simulation until NEX, not since\\
 \bottomrule
 \end{tabularx}
 \end{table}
 
 \subsection{Comparability of the results}
 
-On paper the 2020 strategy looks far stronger. Its $p$-value for profit is 0.0004, and an intraday currency version reported 0.0015, whereas \LOB{}'s profit never passed. The tests were not equally hard. The 2020 results leave out trading costs and do not correct for the number of variants compared on the same period. \LOB{} would also have looked profitable without costs: it earned 1.68 cents a share before fees and 0.10 cents after. Costs may matter less to a strategy that holds shares for 30 days, so we cannot say whether the 2020 result would have survived them. Its report names cost testing as future work.
+On paper the 2020 strategy looks far stronger. Its $p$-value for profit is 0.0004, and an intraday currency version reported 0.0015, whereas \LOB{}'s profit over its whole test did not pass. The tests were not equally hard. The 2020 results leave out trading costs and do not correct for the number of variants compared on the same period. \LOB{} would also have looked profitable without costs: it earned 1.68 cents a share before fees and 0.10 cents after. Costs may matter less to a strategy that holds shares for 30 days, so we cannot say whether the 2020 result would have survived them. Its report names cost testing as future work.
 
 \subsection{Strengths}
 
-The clearest strength was speed. The AI built the data pipeline, order book reconstruction, simulator, two model families and statistical tests in hours, which left time to try many ideas and drop the ones that failed. It fixed three tests before opening the test days, held them to the author's 1\% standard, and charged trading costs from the start. It recorded failures as failures: the pilot, the resting orders, the extra inputs and the mispricing model. When profits stopped on 14 December, it traced the change to the market and ruled out several errors in its own code.
+The clearest strength was speed. The AI built the data pipeline, order book reconstruction, simulator, two model families and statistical tests in hours, which left time to try many ideas and drop the ones that failed. It fixed three tests before opening the test days, held them to the author's 1\% standard, and charged trading costs from the start. It recorded failures as failures: the pilot, the resting orders, the extra inputs and the mispricing model. When profits stopped on 14 December, it traced the change to the market and ruled out several errors in its own code. It did not identify NEX.
 
 \subsection{Reliance on human direction}
 
-The author chose the market, the DeepLOB starting point, the focus on larger price moves and the move to a transformer. The author also corrected the benchmark. The AI first compared the model with a coin flip; the author pointed out that the model mostly buys the favourite, so the fair opponent is a trader who does the same. That stricter test is the one the live run does not pass.
+The author chose the market, the DeepLOB starting point, the focus on larger price moves and the move to a transformer. The author also corrected the benchmark. The AI first compared the model with a coin flip; the author pointed out that the model mostly buys the favourite, so the fair opponent is a trader who does the same. That stricter test is the one the live run does not pass. The author also identified the launch of NEX as the cause of the break, proposed latency as the mechanism, and asked for the comparison with simple methods. The first version of this paper had no such comparison, and it changed the conclusion.
 
 Speed also made overuse of test data easy. The test days were reused for many follow-up studies, including one with 1{,}800 rules, so they can no longer confirm anything. Finally, two faults in the code for restarting interrupted training were found only when runs broke. One stopped an extra experiment early. They did not affect the main model.
 
 \subsection{Assessment}
 
-In this case the AI was a fast and capable research engineer and a careful tester once the standard was set. It built and tested a larger system in hours than the 2020 project did in six months, with modern tools and far more computing power. It did not find a strategy shown to make money, and the most important corrections to the research design came from the person directing it. The AI helped to write this assessment of itself, so readers should weigh it accordingly.
+In this case the AI was a fast and capable research engineer and a careful tester once the standard was set. It built and tested a larger system in hours than the 2020 project did in six months, with modern tools and far more computing power. It did not find a strategy shown to make money in today's market, and the most important corrections to the research design came from the person directing it. The AI helped to write this assessment of itself, so readers should weigh it accordingly.
 
 \section{Discussion and limitations}
 
-The model predicts direction, yet costs absorb almost all of what the prediction is worth. This matches the finding of \citet{briola2024} on shares. The edge may also have been temporary. Until 13 December much of the profit came from reacting to Bitcoin within a second, and that stopped when spreads tightened and more size was displayed. A model trained on the old market may simply be out of date, and only ten test days come from the new one.
+The model found a real inefficiency: Polymarket was slow to follow Bitcoin. Before NEX that was worth more than the cost of trading, and since NEX it is not. Over the whole test, costs absorb almost all of what the prediction is worth, which matches the finding of \citet{briola2024} on shares. A signal of this kind depends on market structure and can vanish in a day. A model trained on the old market may also be out of date, and only ten test days come from the new one.
 
-The evidence has five main limits.
+The evidence has seven main limits.
+
+\paragraph{Execution on the old engine.} The profits before NEX assume a 0.3-second delay that the old engine may not have delivered, above all in the fast moments when the signal is strongest.
+
+\paragraph{A short comparison.} The simple methods were tested on only four days before NEX, from a different recording. We have not run them on all 11 days, or tested whether \LOB{} adds anything to a Bitcoin momentum rule.
 
 \paragraph{No order-book-only transformer.} Every main result uses Bitcoin prices and trades as well as the book. The input-hiding study covers three days in each period, hides one input at a time, and measures which signals survive, not accuracy.
 
@@ -441,26 +540,28 @@ The evidence has five main limits.
 
 \section{Conclusion}
 
-A transformer can infer signal from limit order book data when the book is combined with Bitcoin prices and trades. \LOB{} predicted the direction of Polymarket's five-minute Bitcoin markets better than chance on 21 later days it was not trained on ($p=0.0001$). Hiding inputs shows that the order book contributes, but we have not tested a transformer on the book alone. The signal also weakened sharply after 14 December.
+A transformer can infer signal from limit order book data when the book is combined with Bitcoin prices and trades. \LOB{} predicted the direction of Polymarket's five-minute Bitcoin markets better than chance on 21 later days it was not trained on ($p=0.0001$). Hiding inputs shows that the order book contributes, but we have not tested a transformer on the book alone.
 
-The signal is not shown to make money. After costs the main test made \us345 on 3{,}370 trades ($p=0.42$). The live run made \us231 on 102 trades, which random favourite buyers matched 14\% to 28\% of the time.
+Before the NEX matching engine went live on 14 December 2026, the signal made a statistically significant profit in simulation: \us378 a day at the fee the market charged, with all 11 days up. After it, the same rule lost money. The evidence points to latency. The profit came from Bitcoin moving first, and the market now adjusts before a 0.3-second order can arrive. The transformer was not essential to that profit, since a one-second Bitcoin momentum rule earned more on the days we could compare. In 24 hours of live paper trading after NEX the model made \us231 on 102 trades, which random favourite buyers matched 14\% to 28\% of the time.
 
 As a quantitative researcher, the AI was fast, thorough and honest about failure, and it tested more strictly than the author's 2020 project. It still relied on a person to choose the question and to demand the right benchmark. One project cannot show how AI models perform in general.
 
-Three steps would settle the open points: train the same transformer on the order book alone, retrain on data from after 14 December once enough exists, and repeat the live run with its rule and benchmark fixed in advance over several hundred trades.
+Four steps would settle the open points: run the simple methods on all 21 test days and test whether \LOB{} adds to them, train the same transformer on the order book alone, retrain on data from after 14 December once enough exists, and repeat the live run with its rule and benchmark fixed in advance over several hundred trades.
 
 \section*{Data, code and use of AI}
 
-The code, trade log and result files are available at \url{https://github.com/sivesh1234/polymarket-systematic}. The comparison in Figure~\ref{fig:null} was run again for this paper and gave identical output. The historical order books are licensed from PMData and cannot be redistributed; the pilot can be repeated with PMData's free sample. Claude wrote the code, ran the analyses, drafted the text and drew the figures. The author set the questions and directed the work. This paper describes research and is not investment advice.
+The code, trade log and result files are available at \url{https://github.com/sivesh1234/polymarket-systematic}. The comparison in Figure~\ref{fig:null} was run again for this paper and gave identical output. The historical order books are licensed from PMData and cannot be redistributed; the pilot can be repeated with PMData's free sample, and the comparison with simple methods with the public recording. Claude wrote the code, ran the analyses, drafted the text and drew the figures. The author set the questions and directed the work. This paper describes research and is not investment advice.
 
 \setlength{\bibsep}{3pt}
-\begin{thebibliography}{11}
+\begin{thebibliography}{13}\sloppy
 \small
 \bibitem[Bailey et~al.(2015)]{bailey2015} D.~H. Bailey, J.~M. Borwein, M.~L\'opez de Prado and Q.~J. Zhu. The probability of backtest overfitting. SSRN working paper 2326253, 2015. Later in \emph{Journal of Computational Finance}, 20(4), 2017. \url{https://papers.ssrn.com/abstract=2326253}.
 \bibitem[Berti and Kasneci(2025)]{berti2025} L.~Berti and G.~Kasneci. TLOB: A novel transformer model with dual attention for price trend prediction with limit order book data. \emph{arXiv:2502.15757}, 2025.
 \bibitem[Briola et~al.(2024)]{briola2024} A.~Briola, S.~Bartolucci and T.~Aste. Deep limit order book forecasting. \emph{arXiv:2403.09267}, 2024.
 \bibitem[Dai et~al.(2026)]{dai2026} D.~Dai, R.~Jia and S.~Yu. Settlement manipulation in prediction markets. Working paper, 30 June 2026.
 \bibitem[Dubach(2026)]{dubach2026} P.~D. Dubach. The anatomy of a decentralized prediction market: Microstructure evidence from the Polymarket order book. \emph{arXiv:2604.24366}, 2026.
+\bibitem[Finance Magnates(2026)]{financemagnates2026} Finance Magnates. Polymarket cuts order latency from 1.4 seconds to 6.8ms with new `Nex' exchange engine. 14 December 2026. \href{https://www.tradingview.com/news/financemagnates:2f9c37a01094b:0-polymarket-cuts-order-latency-from-1-4-seconds-to-6-8ms-with-new-nex-exchange-engine/}{Republished by TradingView}.
+\bibitem[LaunchPoly(2026)]{launchpoly2026} LaunchPoly. Polymarket NEX: What changes for bots on December 14. December 2026. \url{https://launchpoly.com/blog/polymarket-nex}.
 \bibitem[Qin and Yang(2026)]{qin2026} B.~Qin and R.~Yang. Polymarket-v1 database. \emph{arXiv:2606.04217}, 2026.
 \bibitem[Sukumar(2020)]{sukumar2020} S.~Sukumar. Developing systematic trading strategies using deep learning and modern portfolio theory. Fourth-year project report, University of Oxford, 2020.
 \bibitem[Tsang and Yang(2026)]{tsang2026} K.~P. Tsang and Z.~Yang. The anatomy of Polymarket: Evidence from the 2024 presidential election. \emph{arXiv:2603.03136}, 2026.
