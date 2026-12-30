@@ -1,0 +1,10 @@
+\begin{tikzpicture}
+\begin{axis}[paper,ybar,width=13.5cm,height=5.8cm,bar width=9pt,date coordinates in=x,xticklabel={\day/\month},xtick={2026-12-03,2026-12-06,2026-12-09,2026-12-12,2026-12-15,2026-12-18,2026-12-21},
+ ymin=-850,ymax=1150,xmin=2026-12-02,xmax=2026-12-24,ylabel={Profit after fees (\us)},axis x line*=bottom,extra y ticks={0},extra y tick style={grid=major,major grid style={black,thin}}]
+\addplot[fill=ink,draw=none,bar shift=0pt] coordinates {(2026-12-03,257.35)(2026-12-04,330.34)(2026-12-05,486.13)(2026-12-06,841.39)(2026-12-07,84.31)(2026-12-08,-2.8)(2026-12-09,70.45)(2026-12-10,184.36)(2026-12-11,588.82)(2026-12-12,288.78)(2026-12-13,-74.73)};
+\addplot[fill=lt,draw=none,bar shift=0pt] coordinates {(2026-12-14,-204.56)(2026-12-15,-188.97)(2026-12-16,321.88)(2026-12-17,-517.22)(2026-12-18,-334.63)(2026-12-19,-510.15)(2026-12-20,-741.23)(2026-12-21,-489.67)(2026-12-22,132.74)(2026-12-23,-177.34)};
+\draw[dashed] (axis cs:2026-12-13 12:00,-850)--(axis cs:2026-12-13 12:00,1130);
+\node[font=\footnotesize,anchor=north east,align=right] at (axis cs:2026-12-13 08:00,1140) {Before NEX\\$+\us3{,}054$};
+\node[font=\footnotesize,anchor=north west,align=left] at (axis cs:2026-12-13 16:00,1140) {After NEX\\$-\us2{,}709$};
+\end{axis}
+\end{tikzpicture}
