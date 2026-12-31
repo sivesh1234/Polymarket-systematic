@@ -1,12 +1,14 @@
 # LOBformer: a transformer that reads Polymarket's order book
 
+By [Sivesh Sukumar](https://github.com/sivesh1234) and [Malachi Rayner](https://github.com/malachirp)
+
 **[Read the full paper (PDF, 18 pages)](docs/LOBformer.pdf)**
 
 **This project asks two questions:**
 
 1. Can a transformer infer any signal from limit order book data?
-2. How good are AI models at quantitative trading research? Claude, an AI model, wrote the code and ran the studies here under the author's direction, from 25 to 30 December 2026.
-   The yardstick is the author's own [final-year project at Oxford](#how-good-is-ai-at-this-kind-of-research), which took six months.
+2. How good are AI models at quantitative trading research? Claude, an AI model, wrote the code and ran the studies here under the first author's direction, from 25 to 30 December 2026.
+   The yardstick is the first author's own [final-year project at Oxford](#how-good-is-ai-at-this-kind-of-research), which took six months.
 
 We tested the first on Polymarket, which runs a new market every five minutes on whether Bitcoin will end higher or lower than it started.
 LOBformer is a small transformer inspired by [DeepLOB](https://arxiv.org/abs/1808.03668). It tries to spot when the price of "Up" is about to jump.
@@ -99,7 +101,7 @@ Simulated fills assume every share on offer is ours, and only real orders can te
 
 ## How good is AI at this kind of research?
 
-The author's final-year report at Oxford, dated 2020, asked a similar question of a different market. Side by side:
+The first author's final-year report at Oxford, dated 2020, asked a similar question of a different market. Side by side:
 
 | | Oxford project | LOBformer |
 |---|---|---|
@@ -112,7 +114,7 @@ The author's final-year report at Oxford, dated 2020, asked a similar question o
 
 - **Speed is the clear difference.** The AI went from first request to a tested model in an afternoon.
 - **The results can't be ranked.** The markets differ and the tests were not equally strict, so the p-values don't compare.
-- **It was not the AI alone.** The author chose the question, the larger price moves to aim for, the transformer and the random-favourite benchmark. The author also pointed to NEX and speed as the reason the edge vanished, and asked for the simple methods.
+- **It was not the AI alone.** The first author chose the question, the larger price moves to aim for, the transformer and the random-favourite benchmark. The first author also pointed to NEX and speed as the reason the edge vanished, and asked for the simple methods.
 
 ## Explore the code
 

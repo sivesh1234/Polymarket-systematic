@@ -22,18 +22,18 @@
 \newcommand{\us}{\$}
 \pgfplotsset{paper/.style={axis lines=left,axis line style={-},tick align=outside,tick style={black,thin},
   label style={font=\small},tick label style={font=\footnotesize},legend style={draw=none,fill=none,font=\footnotesize}}}
-\hypersetup{pdftitle={LOBformer: Predicting and Trading Five-Minute Bitcoin Prediction Markets from the Limit Order Book},pdfauthor={Sivesh Sukumar}}
+\hypersetup{pdftitle={LOBformer: Predicting and Trading Five-Minute Bitcoin Prediction Markets from the Limit Order Book},pdfauthor={Sivesh Sukumar, Malachi Rayner}}
 
 \title{\textbf{LOBformer: Predicting and Trading\\Five-Minute Bitcoin Prediction Markets\\from the Limit Order Book}}
-\author{Sivesh Sukumar}
-\date{26 December 2026; revised 30 December 2026}
+\author{Sivesh Sukumar\\{\small\href{https://github.com/sivesh1234}{github.com/sivesh1234}}\and Malachi Rayner\\{\small\href{https://github.com/malachirp}{github.com/malachirp}}}
+\date{26 December 2026; revised 31 December 2026}
 
 \renewcommand{\topfraction}{0.9}\renewcommand{\bottomfraction}{0.6}\renewcommand{\textfraction}{0.07}\renewcommand{\floatpagefraction}{0.85}
 \begin{document}
 \maketitle
 
 \begin{abstract}
-\noindent We ask whether a transformer can infer any signal from limit order book data, and separately whether such a signal can be traded at a profit. Our setting is Polymarket's five-minute Bitcoin markets. The model, \LOB{}, has 1.2 million parameters and reads ten seconds of the ten-level order book together with Bitcoin prices and recent trades. It is trained on 97 days of tick data, selected on 14 and tested on the following 21. It predicts direction better than chance ($p=0.0001$) and is right on 59\% of large 30-second moves. On 14 December 2026, inside the test period, Polymarket replaced its matching engine with a much faster one, NEX. In the 11 test days before the switch, a rule fixed in advance earns \us3{,}054 after fees in simulation, or \us4{,}156 at the fee the market actually charged, with a profit on every day. In the ten days from the switch it loses \us2{,}709. The evidence points to latency: after a sharp Bitcoin move on Binance, Polymarket had made 39\% of its adjustment by the time our order arrived before NEX, and 99\% after it. We compare the signal with momentum, mean reversion and regression. The model has the highest directional accuracy, but before NEX a one-line rule that follows Bitcoin's last second earned more on the four days we could test. No method is profitable after NEX. All profits are simulated, and the old engine may have been too slow to deliver them. Because an AI model carried out the research under the author's direction, we also compare it with a six-month university project by the same author.
+\noindent We ask whether a transformer can infer any signal from limit order book data, and separately whether such a signal can be traded at a profit. Our setting is Polymarket's five-minute Bitcoin markets. The model, \LOB{}, has 1.2 million parameters and reads ten seconds of the ten-level order book together with Bitcoin prices and recent trades. It is trained on 97 days of tick data, selected on 14 and tested on the following 21. It predicts direction better than chance ($p=0.0001$) and is right on 59\% of large 30-second moves. On 14 December 2026, inside the test period, Polymarket replaced its matching engine with a much faster one, NEX. In the 11 test days before the switch, a rule fixed in advance earns \us3{,}054 after fees in simulation, or \us4{,}156 at the fee the market actually charged, with a profit on every day. In the ten days from the switch it loses \us2{,}709. The evidence points to latency: after a sharp Bitcoin move on Binance, Polymarket had made 39\% of its adjustment by the time our order arrived before NEX, and 99\% after it. We compare the signal with momentum, mean reversion and regression. The model has the highest directional accuracy, but before NEX a one-line rule that follows Bitcoin's last second earned more on the four days we could test. No method is profitable after NEX. All profits are simulated, and the old engine may have been too slow to deliver them. Because an AI model carried out the research under the first author's direction, we also compare it with a six-month university project by that author.
 \end{abstract}
 
 \section{Introduction}
@@ -44,7 +44,7 @@ Deep learning models of limit order books have mostly been developed on equities
 \begin{enumerate}\itemsep0pt
 \item Can a transformer infer any signal from limit order book data, in the sense of predicting the direction of the next 30 seconds better than chance?
 \item If so, does trading on that prediction make money after spread, fees and delay?
-\item How good are AI models at quantitative trading research, compared with a six-month university project by the author?
+\item How good are AI models at quantitative trading research, compared with a six-month university project by the first author?
 \end{enumerate}
 
 We make six contributions. First, we introduce \LOB{}, a small transformer that combines order book, trade and Bitcoin price data. Second, we evaluate it in a simulation in which every order walks the displayed book, pays the taker fee and arrives after a delay. Third, we use a dated change in market structure, the launch of the NEX matching engine on 14 December 2026, to show that the edge was significant before it, gone after it, and tied to speed. Fourth, we compare the signal with momentum, mean reversion and regression in the same simulator. Fifth, we report a 24-hour live paper-trading run against random traders who buy the favourite in the same markets. Sixth, we present a case study of AI-led research, including where the AI needed correcting. We also report what failed, because several of the negative results narrow down where any remaining edge could be.
@@ -475,7 +475,7 @@ Profit above zero is not established either ($p=0.20$, with a 95\% range of $-\u
 
 \section{AI as a quantitative researcher}\label{sec:ai}
 
-Claude, an AI model from Anthropic, wrote the code, ran the experiments and drafted this paper, under the author's direction. To judge that work we compare it with a similar project the author did by hand: a six-month final-year project at Oxford \citep{sukumar2020}. It asked whether a recurrent neural network could extract trends from daily share prices and trade on them.
+Claude, an AI model from Anthropic, wrote the code, ran the experiments and drafted this paper, under the first author's direction. To judge that work we compare it with a similar project the first author did by hand: a six-month final-year project at Oxford \citep{sukumar2020}. It asked whether a recurrent neural network could extract trends from daily share prices and trade on them.
 
 This is a comparison of two cases, not an experiment. The markets, years, tools and computing power all differ. The 2020 project was also a student's training, while this one was directed by someone with that training behind them. Table~\ref{tab:ox} sets the two side by side.
 
@@ -506,11 +506,11 @@ On paper the 2020 strategy looks far stronger. Its $p$-value for profit is 0.000
 
 \subsection{Strengths}
 
-The clearest strength was speed. The AI built the data pipeline, order book reconstruction, simulator, two model families and statistical tests in hours, which left time to try many ideas and drop the ones that failed. It fixed three tests before opening the test days, held them to the author's 1\% standard, and charged trading costs from the start. It recorded failures as failures: the pilot, the resting orders, the extra inputs and the mispricing model. When profits stopped on 14 December, it traced the change to the market and ruled out several errors in its own code. It did not identify NEX.
+The clearest strength was speed. The AI built the data pipeline, order book reconstruction, simulator, two model families and statistical tests in hours, which left time to try many ideas and drop the ones that failed. It fixed three tests before opening the test days, held them to the first author's 1\% standard, and charged trading costs from the start. It recorded failures as failures: the pilot, the resting orders, the extra inputs and the mispricing model. When profits stopped on 14 December, it traced the change to the market and ruled out several errors in its own code. It did not identify NEX.
 
 \subsection{Reliance on human direction}
 
-The author chose the market, the DeepLOB starting point, the focus on larger price moves and the move to a transformer. The author also corrected the benchmark. The AI first compared the model with a coin flip; the author pointed out that the model mostly buys the favourite, so the fair opponent is a trader who does the same. That stricter test is the one the live run does not pass. The author also identified the launch of NEX as the cause of the break, proposed latency as the mechanism, and asked for the comparison with simple methods. The first version of this paper had no such comparison, and it changed the conclusion.
+The first author chose the market, the DeepLOB starting point, the focus on larger price moves and the move to a transformer. The first author also corrected the benchmark. The AI first compared the model with a coin flip; the first author pointed out that the model mostly buys the favourite, so the fair opponent is a trader who does the same. That stricter test is the one the live run does not pass. The first author also identified the launch of NEX as the cause of the break, proposed latency as the mechanism, and asked for the comparison with simple methods. The first version of this paper had no such comparison, and it changed the conclusion.
 
 Speed also made overuse of test data easy. The test days were reused for many follow-up studies, including one with 1{,}800 rules, so they can no longer confirm anything. Finally, two faults in the code for restarting interrupted training were found only when runs broke. One stopped an extra experiment early. They did not affect the main model.
 
@@ -530,7 +530,7 @@ The evidence has seven main limits.
 
 \paragraph{No order-book-only transformer.} Every main result uses Bitcoin prices and trades as well as the book. The input-hiding study covers three days in each period, hides one input at a time, and measures which signals survive, not accuracy.
 
-\paragraph{Reuse of the test days.} They were opened first for a single training run, at the author's request, and then for the planned three-run test. Later studies reused them many times.
+\paragraph{Reuse of the test days.} They were opened first for a single training run, at the first author's request, and then for the planned three-run test. Later studies reused them many times.
 
 \paragraph{Simulated orders.} Fills assume that all displayed size is available to us, with nobody ahead in the queue. In the live run, positions were sized at the price before it moved, so some cost more than \us40; the largest cost \us76.60.
 
@@ -544,13 +544,13 @@ A transformer can infer signal from limit order book data when the book is combi
 
 Before the NEX matching engine went live on 14 December 2026, the signal made a statistically significant profit in simulation: \us378 a day at the fee the market charged, with all 11 days up. After it, the same rule lost money. The evidence points to latency. The profit came from Bitcoin moving first, and the market now adjusts before a 0.3-second order can arrive. The transformer was not essential to that profit, since a one-second Bitcoin momentum rule earned more on the days we could compare. In 24 hours of live paper trading after NEX the model made \us231 on 102 trades, which random favourite buyers matched 14\% to 28\% of the time.
 
-As a quantitative researcher, the AI was fast, thorough and honest about failure, and it tested more strictly than the author's 2020 project. It still relied on a person to choose the question and to demand the right benchmark. One project cannot show how AI models perform in general.
+As a quantitative researcher, the AI was fast, thorough and honest about failure, and it tested more strictly than the first author's 2020 project. It still relied on a person to choose the question and to demand the right benchmark. One project cannot show how AI models perform in general.
 
 Four steps would settle the open points: run the simple methods on all 21 test days and test whether \LOB{} adds to them, train the same transformer on the order book alone, retrain on data from after 14 December once enough exists, and repeat the live run with its rule and benchmark fixed in advance over several hundred trades.
 
 \section*{Data, code and use of AI}
 
-The code, trade log and result files are available at \url{https://github.com/sivesh1234/polymarket-systematic}. The comparison in Figure~\ref{fig:null} was run again for this paper and gave identical output. The historical order books are licensed from PMData and cannot be redistributed; the pilot can be repeated with PMData's free sample, and the comparison with simple methods with the public recording. Claude wrote the code, ran the analyses, drafted the text and drew the figures. The author set the questions and directed the work. This paper describes research and is not investment advice.
+The code, trade log and result files are available at \url{https://github.com/sivesh1234/polymarket-systematic}. The comparison in Figure~\ref{fig:null} was run again for this paper and gave identical output. The historical order books are licensed from PMData and cannot be redistributed; the pilot can be repeated with PMData's free sample, and the comparison with simple methods with the public recording. Claude wrote the code, ran the analyses, drafted the text and drew the figures. The first author set the questions and directed the work. This paper describes research and is not investment advice.
 
 \setlength{\bibsep}{3pt}
 \begin{thebibliography}{13}\sloppy
