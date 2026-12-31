@@ -11,9 +11,11 @@ app = modal.App("polymarket-lob-dashboard")
 image = (modal.Image.debian_slim().pip_install("fastapi[standard]")
          .add_local_file(Path(__file__).parent / "dashboard.html", "/root/dashboard.html")
          .add_local_file(Path(__file__).parent / "paper.html", "/root/paper.html")
+         .add_local_file(Path(__file__).parent / "making.html", "/root/making.html")
          .add_local_file(Path(__file__).parent / "tuning.html", "/root/tuning.html"))
 tuning = modal.Dict.from_name("pmlob-tune", create_if_missing=True)  # written by modal_app.py::tune_one
 paper = modal.Dict.from_name("pmlob-paper", create_if_missing=True)  # written by the paper trader (modal_paper.py)
+making = modal.Dict.from_name("pmlob-making", create_if_missing=True)  # written by the paper market maker (modal_making.py)
 board = modal.Dict.from_name("pmlob-metrics", create_if_missing=True)
 
 
@@ -69,6 +71,18 @@ def web():
         if time.time() - live["at"] > 2:
             live.update(at=time.time(), body={**paper.get("state", {}), "signals_from": paper.get("signals_from")})
         return JSONResponse({**(live["body"] or {}), "now": time.time()}, headers={"Cache-Control": "no-store"})
+
+    made = {"at": 0.0, "body": None}
+
+    @api.get("/making")
+    def making_page():
+        return HTMLResponse(Path("/root/making.html").read_text(), headers={"Cache-Control": "no-store"})
+
+    @api.get("/making-data")
+    def making_data():
+        if time.time() - made["at"] > 2:
+            made.update(at=time.time(), body={**making.get("state", {}), "pre_nex": making.get("pre_nex")})
+        return JSONResponse({**made["body"], "now": time.time()}, headers={"Cache-Control": "no-store"})
 
     hours = {}  # hour -> (read at, rows)
 

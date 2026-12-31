@@ -85,3 +85,20 @@ Test days 3 to 23 December were looked at many times, so everything below is exp
 The last three were added on 30 December. To rerun them: `baselines_data.py outcomes`, then `baselines_data.py day` for each day (about 160 GB of downloads in total), `baselines.py tables`, `baselines.py run` and `nex_charts.py`.
 
 Charts explaining the model and data: `charts/labels.png`, `charts/model_inputs.png`, `charts/data_split.png`, `charts/regime_change_14_dec.png`.
+
+## Market making with the signal (31 December 2026)
+
+Question: can the same LOBformer signal run a market maker, and what does $1,000 make? Simulation only.
+
+- `../pmlob/making.py`: the quoting rule, the pretend fills and every setting. It bids for Up and for Down, steps back when the
+  model expects a big move, moves its prices towards the signal, and quotes a side only while most of the size in the book is on it.
+- `mm_data.py`, `making.py`: every order book change and trade of 14 to 26 December from the CC0 recording, and the backtest.
+- Fills are cautious: an order joins the back of the queue shown at its price, and only reported trades fill it. Orders and
+  cancellations take 0.3 s. Makers pay no fee; the 20% rebate is counted at its full rate.
+- `tune_making.py`: 720 combinations on 14 to 18 December, half of them with a 0.05 s delay. The best at 0.3 s made about $221 a day there.
+- `test_making.py`: that choice on 19 to 23 December lost on all five days, $1,765 in total with fixed limits (chance of a true profit: p = 0.99).
+  The same quotes without the signal lost $9,157. With signals shuffled between markets the average loss was $2,604, and 10% of shuffles
+  did as well, so the improvement is not significant at 1%. The best choice at 0.05 s lost $2,340.
+- `bankroll_making.py`: with $1,000, at most half of what is left in each market and no topping up, $3.87 was left on 23 December (plus $45 of rebates).
+  Chart: `charts/market_making_1000.png`. Numbers: `results/market-making.json`.
+- Not tested: days before 14 December, because the signals for those days have to be recomputed on Modal.

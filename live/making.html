@@ -1,0 +1,94 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Paper market making</title>
+<style>
+  :root { --text:#191919; --muted:#666666; --line:#e6e6e6; --surface:#ffffff; --page:#f6f6f4; --blue:#257de0; --orange:#f47230; --good:#0a8f6c; --bad:#d13438; }
+  * { box-sizing:border-box; }
+  body { margin:0; background:var(--page); color:var(--text); font:15px/1.5 Inter, -apple-system, "Segoe UI", Roboto, sans-serif; }
+  main { max-width:860px; margin:0 auto; padding:16px 12px 40px; }
+  h1 { font-size:20px; margin:0 0 4px; } h2 { font-size:15px; margin:0 0 6px; }
+  a { color:var(--blue); }
+  .sub { color:var(--muted); font-size:13px; }
+  .top { display:flex; flex-wrap:wrap; gap:6px 16px; align-items:center; margin:8px 0 14px; font-size:13px; color:var(--muted); }
+  .dot { display:inline-block; width:8px; height:8px; border-radius:50%; background:#00b894; margin-right:6px; } .dot.stale { background:#b0b0b0; }
+  .card { background:var(--surface); border:1px solid var(--line); border-radius:10px; padding:12px; margin-bottom:12px; }
+  .tiles { display:grid; grid-template-columns:1fr 1fr; gap:10px; margin-bottom:12px; }
+  @media (min-width:700px) { .tiles { grid-template-columns:repeat(4, 1fr); } }
+  .tile { background:var(--surface); border:1px solid var(--line); border-radius:10px; padding:10px 12px; }
+  .tile .k { font-size:12px; color:var(--muted); } .tile .v { font-size:22px; font-weight:600; font-variant-numeric:tabular-nums; } .tile .s { font-size:12px; color:var(--muted); }
+  .good { color:var(--good); } .bad { color:var(--bad); }
+  .now { display:grid; grid-template-columns:1fr; gap:4px 20px; font-size:14px; } @media (min-width:700px) { .now { grid-template-columns:1fr 1fr; } }
+  .now b { font-variant-numeric:tabular-nums; }
+  .bar { height:8px; border-radius:4px; background:#ececec; overflow:hidden; margin:3px 0 8px; } .bar i { display:block; height:100%; border-radius:4px; }
+  .trade { border-top:1px solid var(--line); padding:10px 0; } .trade:first-child { border-top:0; padding-top:2px; }
+  .trade .h { display:flex; justify-content:space-between; gap:10px; font-size:13px; color:var(--muted); }
+  .trade .h b { color:var(--text); } .trade .p { font-weight:600; font-variant-numeric:tabular-nums; white-space:nowrap; }
+  .trade .t { font-size:14px; margin-top:3px; }
+  svg { display:block; width:100%; } svg text { font:11px Inter, -apple-system, sans-serif; fill:var(--muted); }
+  .empty { color:var(--muted); font-size:13px; padding:18px 0; text-align:center; }
+  .key { display:flex; flex-wrap:wrap; gap:4px 16px; font-size:13px; color:var(--muted); margin:4px 0 8px; } .key i { display:inline-block; width:14px; height:3px; border-radius:2px; margin-right:6px; vertical-align:middle; }
+</style>
+</head>
+<body>
+<main>
+  <h1>Paper market making on live Polymarket Bitcoin 5-minute markets</h1>
+  <div class="sub">No real orders are sent. The paper book offers to buy both Up and Down below the going price and earns the gap when both are hit. LOBformer's signal decides when to step back. At most $1,000 is ever at risk: up to $500 in each market, because the one before may still be settling. Losses are not topped up. <a href="/paper">Earlier paper trader</a></div>
+  <div class="top"><span><span class="dot stale" id="dot"></span><span id="live">Connecting</span></span><span id="until"></span></div>
+  <div class="tiles">
+    <div class="tile"><div class="k">Profit</div><div class="v" id="pnl">$0.00</div><div class="s" id="pnls"></div></div>
+    <div class="tile"><div class="k">Same quotes, no signal</div><div class="v" id="twin">$0.00</div><div class="s" id="twins"></div></div>
+    <div class="tile"><div class="k">Markets finished</div><div class="v" id="n">0</div><div class="s" id="ns"></div></div>
+    <div class="tile"><div class="k">Shares traded</div><div class="v" id="shares">0</div><div class="s" id="sharess"></div></div>
+  </div>
+  <div class="card"><h2>Right now</h2><div id="now" class="sub">Waiting for the first market.</div></div>
+  <div class="card"><h2>Running profit</h2><div class="key"><span><i style="background:#257de0"></i>With the signal</span><span><i style="background:#f47230"></i>Without the signal</span></div><div id="curve"></div></div>
+  <div class="card"><h2>Every market, newest first</h2><div id="log"></div></div>
+  <div class="sub" id="health"></div>
+</main>
+<script>
+const NS = "http://www.w3.org/2000/svg", $ = id => document.getElementById(id);
+let D = null, at = 0;
+const esc = s => String(s).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+const money = v => (v < 0 ? "-$" : "+$") + Math.abs(v).toFixed(2), cls = v => (v > 0.004 ? "good" : v < -0.004 ? "bad" : "");
+const ago = s => (s < 90 ? Math.round(s) + " s" : s < 5400 ? Math.round(s / 60) + " min" : (s / 3600).toFixed(1) + " h");
+const el = (tag, attrs, parent, text) => { const e = document.createElementNS(NS, tag); for (const k in attrs) e.setAttribute(k, attrs[k]); if (text !== undefined) e.textContent = text; parent.appendChild(e); return e; };
+function curve(pts) {
+  const box = $("curve");
+  if (!pts.length) { box.innerHTML = '<div class="empty">No market has finished yet.</div>'; return; }
+  pts = [[0, 0, 0]].concat(pts);
+  const W = box.clientWidth || 340, H = 210, m = { l: 52, r: 12, t: 10, b: 24 }, ys = pts.flatMap(p => [p[1], p[2]]);
+  const lo0 = Math.min(...ys), hi0 = Math.max(...ys), pad = (hi0 - lo0) * 0.1 || 1, lo = lo0 - pad, hi = hi0 + pad;
+  const X = i => m.l + i / (pts.length - 1) * (W - m.l - m.r), Y = v => m.t + (1 - (v - lo) / (hi - lo)) * (H - m.t - m.b);
+  box.innerHTML = "";
+  const svg = el("svg", { viewBox: `0 0 ${W} ${H}`, height: H, role: "img", "aria-label": "Running profit by market, with and without the signal" }, box);
+  [lo0, 0, hi0].filter((v, i, a) => a.indexOf(v) === i && (v === 0 || Math.abs(Y(v) - Y(0)) > 14)).forEach(v => { el("line", { x1: m.l, x2: W - m.r, y1: Y(v), y2: Y(v), stroke: v === 0 ? "#bdbdbd" : "#ececec" }, svg); el("text", { x: m.l - 6, y: Y(v) + 4, "text-anchor": "end" }, svg, (v < 0 ? "-$" : "$") + Math.abs(v).toFixed(0)); });
+  [[2, "#f47230"], [1, "#257de0"]].forEach(([k, c]) => el("path", { d: "M" + pts.map((p, i) => X(i).toFixed(1) + " " + Y(p[k]).toFixed(1)).join("L"), fill: "none", stroke: c, "stroke-width": 2, "stroke-linejoin": "round" }, svg));
+  el("text", { x: m.l, y: H - 6 }, svg, "start"); el("text", { x: W - m.r, y: H - 6, "text-anchor": "end" }, svg, "market " + (pts.length - 1));
+}
+function render() {
+  const t = D.totals, st = D.stats, m = D.market;
+  $("pnl").textContent = money(t.profit); $("pnl").className = "v " + cls(t.profit); $("pnls").textContent = "plus $" + t.rebate.toFixed(2) + " in maker rebates";
+  $("twin").textContent = money(t.twin_profit); $("twin").className = "v " + cls(t.twin_profit); $("twins").textContent = t.twin_fills.toLocaleString() + " fills on the same markets";
+  $("n").textContent = t.markets; $("ns").textContent = t.markets ? t.up + " made money, " + t.down + " lost" : "none yet";
+  $("shares").textContent = Math.round(t.shares).toLocaleString(); $("sharess").textContent = t.fills.toLocaleString() + " fills" + (t.shares ? ", " + (100 * t.profit / t.shares).toFixed(2) + "c a share" : "");
+  $("until").textContent = D.run_until ? "Runs until " + new Date(D.run_until * 1000).toUTCString().slice(5, 22) + " UTC" : "";
+  const c = v => (v == null ? "none" : v.toFixed(0) + "c");
+  $("now").className = m ? "" : "sub";
+  $("now").innerHTML = st.note !== "Running" && !m ? esc(st.note) : !m ? "Between markets." : '<div class="now"><div>Market <b>' + esc(m.label) + "</b>, <b>" + Math.floor(m.seconds_left / 60) + "m " + m.seconds_left % 60 + "s</b> left" + (m.quoting ? "" : " (watching only)") + "</div>" +
+    "<div>Up is at <b>" + (m.mid == null ? "?" : m.mid.toFixed(1) + "c") + "</b>, signal <b>" + (m.signal == null ? "none" : (m.signal >= 0 ? "+" : "") + m.signal.toFixed(2)) + "</b></div>" +
+    "<div>Our bid for Up <b>" + c(m.bid) + "</b>, for Down <b>" + c(m.ask == null ? null : 100 - m.ask) + "</b></div>" +
+    "<div>Holding <b>" + (m.held_up >= 0.5 ? Math.round(m.held_up) + " Up" : m.held_down >= 0.5 ? Math.round(m.held_down) + " Down" : "nothing") + "</b> after <b>" + m.fills + "</b> fills" + (m.value == null ? "" : ', worth <b class="' + cls(m.value) + '">' + money(m.value) + "</b> now") + "</div></div>";
+  curve(D.curve);
+  $("log").innerHTML = D.log.length ? D.log.map(e => '<div class="trade"><div class="h"><span><b>' + esc(e.market) + "</b></span><span class=\"p " + cls(e.profit) + '">' + (e.fills ? money(e.profit) : "no fills") + '</span></div><div class="t">' + esc(e.text) + (e.estimated ? " (Winner estimated from Binance.)" : "") + "</div></div>").join("") : '<div class="empty">No market has finished yet.</div>';
+  $("health").textContent = "Health: " + st.signals.toLocaleString() + " signals computed, " + Math.round(st.infer_ms) + " ms each, " + st.skipped + " skipped; order book feed " + (st.clob_lag_ms == null ? "?" : Math.round(st.clob_lag_ms)) + " ms behind Polymarket's clock; " + st.reconnects + " reconnects. Fills are pretend: an order joins the back of the queue shown at its price and fills only when reported trades use that queue up.";
+}
+async function load() { try { const r = await fetch("/making-data", { cache: "no-store" }); if (!r.ok) throw 0; const j = await r.json(); if (j && j.totals) { D = j; at = Date.now() - 1000 * Math.max(0, j.now - j.heartbeat); render(); } else $("now").textContent = "Not started yet."; } catch (e) {} }
+setInterval(() => { const s = at ? (Date.now() - at) / 1000 : null; $("dot").className = "dot" + (s !== null && s < 20 ? "" : " stale"); $("live").textContent = s === null ? "Not running yet" : s < 20 ? "Live" : "Not running, last update " + ago(s) + " ago"; }, 1000);
+window.addEventListener("resize", () => D && render());
+load(); setInterval(load, 3000);
+</script>
+</body>
+</html>
