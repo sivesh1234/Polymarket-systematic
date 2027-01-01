@@ -72,10 +72,16 @@ def day(name: str, work: str) -> None:
 
     dest.mkdir(parents=True, exist_ok=True)
     files = {k: open(dest / k, "wb") for k in FIELDS}
+    # Earliest time in the parts of the file still to be read: 10 December is not in time order (its trades come first)
+    column = f.schema_arrow.names.index("exchangeTimestampMs")
+    stats = [f.metadata.row_group(g).column(column).statistics for g in range(f.metadata.num_row_groups)]
+    ahead = np.minimum.accumulate([s.min if s and s.has_min_max else base for s in stats][::-1])[::-1].tolist() + [base]
     opens = {k: v[0] * 1000 for k, v in known.items()}
     for g in range(f.metadata.num_row_groups):
         d = pl.from_arrow(f.read_row_group(g, columns=COLUMNS, use_threads=False)).with_row_index("row")
         d = d.filter(pl.col("conditionId").is_in(list(opens))).with_columns(start=pl.col("conditionId").replace_strict(opens, default=None, return_dtype=pl.Int64))
+        if d.is_empty():  # a stretch of the file with none of the day's markets
+            continue
         t = pl.col("exchangeTimestampMs")
         inside = (t >= pl.col("start")) & (t < pl.col("start") + 300_000)
         ask = pl.col("askPrice").is_not_null()
@@ -101,7 +107,7 @@ def day(name: str, work: str) -> None:
                 held.setdefault(m, []).append(e)
             else:
                 late += len(e)
-        flush(min(int(d["exchangeTimestampMs"].min() - base - 60_000) // 300_000, 288))
+        flush(min(int(ahead[g + 1] - base - 60_000) // 300_000, 288))
     flush(288)
     for h in files.values():
         h.close()

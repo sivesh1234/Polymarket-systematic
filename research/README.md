@@ -101,4 +101,6 @@ Question: can the same LOBformer signal run a market maker, and what does $1,000
   did as well, so the improvement is not significant at 1%. The best choice at 0.05 s lost $2,340.
 - `bankroll_making.py`: with $1,000, at most half of what is left in each market and no topping up, $3.87 was left on 23 December (plus $45 of rebates).
   Chart: `charts/market_making_1000.png`. Numbers: `results/market-making.json`.
-- Not tested: days before 14 December, because the signals for those days have to be recomputed on Modal.
+- Before NEX, 10 to 13 December, same settings and a fixed $500 limit in each market (`../live/modal_making.py::pre_nex`, run on Modal):
+  +$370 in total with the signal (p = 0.36, not significant) against -$7,461 without it. With a 0.05 s delay it made +$2,253 (p = 0.006
+  before correcting for the other versions tried), but the old engine was probably too slow for that. Rebates are not included.
