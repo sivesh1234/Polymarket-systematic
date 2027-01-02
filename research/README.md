@@ -107,3 +107,5 @@ Question: can the same LOBformer signal run a market maker, and what does $1,000
 - Live paper run, 1 January 2027 00:20 to 2 January 00:10 UTC (`../live/modal_making.py`), $1,000 to start: -$757.82 over 277 markets, plus $21.37 of
   rebates (chance of a true profit: p = 0.98). The same quotes without the signal lost $996.53. The $239 gap is not significant (p = 0.30).
   Nine markets are missing because Modal moved the trader to another machine five times, and the two markets open at the end are not counted.
+  About $8 was left from 14:35 to 20:05 UTC. One market (20:05) then bought both sides at 2c and made $96, and the recovery to $242 grew from it.
+  Those fills are the simulation's own and could not be checked against Polymarket's trade records.
