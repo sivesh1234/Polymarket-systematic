@@ -104,3 +104,6 @@ Question: can the same LOBformer signal run a market maker, and what does $1,000
 - Before NEX, 10 to 13 December, same settings and a fixed $500 limit in each market (`../live/modal_making.py::pre_nex`, run on Modal):
   +$370 in total with the signal (p = 0.36, not significant) against -$7,461 without it. With a 0.05 s delay it made +$2,253 (p = 0.006
   before correcting for the other versions tried), but the old engine was probably too slow for that. Rebates are not included.
+- Live paper run, 1 January 2027 00:20 to 2 January 00:10 UTC (`../live/modal_making.py`), $1,000 to start: -$757.82 over 277 markets, plus $21.37 of
+  rebates (chance of a true profit: p = 0.98). The same quotes without the signal lost $996.53. The $239 gap is not significant (p = 0.30).
+  Nine markets are missing because Modal moved the trader to another machine five times, and the two markets open at the end are not counted.

@@ -90,5 +90,6 @@ The paper simulation is deliberately optimistic in a few places. Close these bef
 
 `modal_making.py` quotes both sides of the same live markets with pretend money, using the rule in `pmlob/making.py`, beside a twin
 that ignores the signal. Page: `/making` on the dashboard. `modal deploy modal_making.py` starts one 24-hour run by itself (about $5 of
-Modal time) and one backtest of 10 to 13 December. The settings lost money in the backtest: see "Market making with the signal" in
+Modal time) and one backtest of 10 to 13 December. The settings lost money in the backtest and in the
+live run of 1 January 2027 (-$758 of $1,000), and the app is now stopped: see "Market making with the signal" in
 `../research/README.md`.
