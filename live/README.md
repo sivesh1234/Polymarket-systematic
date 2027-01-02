@@ -85,3 +85,11 @@ The paper simulation is deliberately optimistic in a few places. Close these bef
 8. **Keep it fresh.** The market changed on 14 December 2026 and may again. Retrain on recent days (`../research/modal_app.py`), keep the last days unseen,
    and re-test before each change. Watch the live win rate against the price paid; if 100 trades in a row sit below it, stop.
 9. **Start small.** Same $40 positions, one at a time, and compare real results with the paper trader trade by trade.
+
+## Paper market making
+
+`modal_making.py` quotes both sides of the same live markets with pretend money, using the rule in `pmlob/making.py`, beside a twin
+that ignores the signal. Page: `/making` on the dashboard. `modal deploy modal_making.py` starts one 24-hour run by itself (about $5 of
+Modal time) and one backtest of 10 to 13 December. The settings lost money in the backtest and in the
+live run of 1 January 2027 (-$758 of $1,000), and the app is now stopped: see "Market making with the signal" in
+`../research/README.md`.

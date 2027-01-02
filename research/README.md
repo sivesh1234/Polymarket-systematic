@@ -85,3 +85,27 @@ Test days 3 to 23 December were looked at many times, so everything below is exp
 The last three were added on 30 December. To rerun them: `baselines_data.py outcomes`, then `baselines_data.py day` for each day (about 160 GB of downloads in total), `baselines.py tables`, `baselines.py run` and `nex_charts.py`.
 
 Charts explaining the model and data: `charts/labels.png`, `charts/model_inputs.png`, `charts/data_split.png`, `charts/regime_change_14_dec.png`.
+
+## Market making with the signal (31 December 2026)
+
+Question: can the same LOBformer signal run a market maker, and what does $1,000 make? Simulation only.
+
+- `../pmlob/making.py`: the quoting rule, the pretend fills and every setting. It bids for Up and for Down, steps back when the
+  model expects a big move, moves its prices towards the signal, and quotes a side only while most of the size in the book is on it.
+- `mm_data.py`, `making.py`: every order book change and trade of 14 to 26 December from the CC0 recording, and the backtest.
+- Fills are cautious: an order joins the back of the queue shown at its price, and only reported trades fill it. Orders and
+  cancellations take 0.3 s. Makers pay no fee; the 20% rebate is counted at its full rate.
+- `tune_making.py`: 720 combinations on 14 to 18 December, half of them with a 0.05 s delay. The best at 0.3 s made about $221 a day there.
+- `test_making.py`: that choice on 19 to 23 December lost on all five days, $1,765 in total with fixed limits (chance of a true profit: p = 0.99).
+  The same quotes without the signal lost $9,157. With signals shuffled between markets the average loss was $2,604, and 10% of shuffles
+  did as well, so the improvement is not significant at 1%. The best choice at 0.05 s lost $2,340.
+- `bankroll_making.py`: with $1,000, at most half of what is left in each market and no topping up, $3.87 was left on 23 December (plus $45 of rebates).
+  Chart: `charts/market_making_1000.png`. Numbers: `results/market-making.json`.
+- Before NEX, 10 to 13 December, same settings and a fixed $500 limit in each market (`../live/modal_making.py::pre_nex`, run on Modal):
+  +$370 in total with the signal (p = 0.36, not significant) against -$7,461 without it. With a 0.05 s delay it made +$2,253 (p = 0.006
+  before correcting for the other versions tried), but the old engine was probably too slow for that. Rebates are not included.
+- Live paper run, 1 January 2027 00:20 to 2 January 00:10 UTC (`../live/modal_making.py`), $1,000 to start: -$757.82 over 277 markets, plus $21.37 of
+  rebates (chance of a true profit: p = 0.98). The same quotes without the signal lost $996.53. The $239 gap is not significant (p = 0.30).
+  Nine markets are missing because Modal moved the trader to another machine five times, and the two markets open at the end are not counted.
+  About $8 was left from 14:35 to 20:05 UTC. One market (20:05) then bought both sides at 2c and made $96, and the recovery to $242 grew from it.
+  Those fills are the simulation's own and could not be checked against Polymarket's trade records.
